@@ -1,0 +1,102 @@
+schema = 1
+id = "quiet_light"
+name = "Quiet Light"
+version = "0.1.0"
+api = "0.2"
+description = "A gentle, natural colour grade: exposure, white balance, contrast, vibrance and a light vignette. Tune it all in Video Settings."
+authors = ["tDn412"]
+license = "MIT"
+shared = ["common.wgsl"]
+
+# Pass 1 runs in linear light (the right place for exposure and white balance).
+[[post]]
+file = "post/white_balance.wgsl"
+name = "White balance"
+
+# Pass 2 is the "look": contrast, vibrance, saturation and a vignette.
+[[post]]
+file = "post/grade.wgsl"
+name = "Look"
+
+[[options]]
+id = "exposure"
+name = "Exposure"
+description = "Overall brightness, in stops. 0 is vanilla."
+type = "float"
+default = 0.0
+min = -1.0
+max = 1.0
+step = 0.05
+
+[[options]]
+id = "temperature"
+name = "Temperature"
+description = "Warm (right) or cool (left) white balance."
+type = "float"
+default = 0.0
+min = -1.0
+max = 1.0
+step = 0.05
+
+[[options]]
+id = "tint"
+name = "Tint"
+description = "Green (left) to magenta (right)."
+type = "float"
+default = 0.0
+min = -1.0
+max = 1.0
+step = 0.05
+
+[[options]]
+id = "contrast"
+name = "Contrast"
+description = "Contrast around mid grey. 1.0 is neutral."
+type = "float"
+default = 1.08
+min = 0.5
+max = 1.6
+step = 0.02
+
+[[options]]
+id = "vibrance"
+name = "Vibrance"
+description = "Lifts dull colours more than already-vivid ones."
+type = "float"
+default = 0.15
+min = 0.0
+max = 1.0
+step = 0.05
+
+[[options]]
+id = "saturation"
+name = "Saturation"
+description = "Overall colour strength. 1.0 is vanilla."
+type = "float"
+default = 1.05
+min = 0.0
+max = 2.0
+step = 0.05
+
+[[options]]
+id = "vignette"
+name = "Vignette"
+description = "How much the corners darken. 0 turns it off."
+type = "float"
+default = 0.25
+min = 0.0
+max = 1.0
+step = 0.05
+
+[[options]]
+id = "grain"
+name = "Grain"
+description = "Fine film grain that also hides colour banding. 0 turns it off."
+type = "float"
+default = 0.0
+min = 0.0
+max = 1.0
+step = 0.05
+
+[budget]
+gpu_ms = 0.5
