@@ -1,7 +1,7 @@
 schema = 1
 id = "quiet_light"
 name = "Quiet Light"
-version = "0.7.0"
+version = "0.7.1"
 api = "0.2"
 description = "Soft sun and moon shadows, warm light, light shafts, glow and living water, with a natural colour grade."
 authors = ["tDn412"]
@@ -9,8 +9,8 @@ license = "MIT"
 shared = ["common.wgsl"]
 
 [shadow]
-resolution = 1536
-distance = 80.0
+resolution = 1024
+distance = 64.0
 option = "shadows"
 resolution_option = "shadow_resolution"
 distance_option = "shadow_distance"
@@ -232,7 +232,7 @@ name = "Shadow resolution"
 description = "Higher is sharper and slower."
 type = "choice"
 values = ["1024", "1536", "2048", "4096"]
-default = "1536"
+default = "1024"
 
 [[options]]
 id = "shadow_distance"
@@ -240,7 +240,7 @@ name = "Shadow distance"
 description = "How far shadows reach, in blocks."
 type = "choice"
 values = ["48", "64", "80", "96", "128", "192"]
-default = "80"
+default = "64"
 
 [[options]]
 id = "light_colour"
