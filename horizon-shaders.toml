@@ -1,7 +1,7 @@
 schema = 1
 id = "quiet_light"
 name = "Quiet Light"
-version = "0.6.1"
+version = "0.7.0"
 api = "0.2"
 description = "Soft sun and moon shadows, warm light, light shafts, glow and living water, with a natural colour grade."
 authors = ["tDn412"]
@@ -9,8 +9,8 @@ license = "MIT"
 shared = ["common.wgsl"]
 
 [shadow]
-resolution = 2048
-distance = 96.0
+resolution = 1536
+distance = 80.0
 option = "shadows"
 resolution_option = "shadow_resolution"
 distance_option = "shadow_distance"
@@ -41,7 +41,7 @@ files = ["lighting.wgsl"]
 file = "post/rays.wgsl"
 name = "Light shafts"
 output = "shafts"
-scale = 0.5
+scale = 0.25
 option = "rays"
 
 [[post]]
@@ -66,12 +66,8 @@ scale = 0.25
 option = "glow"
 
 [[post]]
-file = "post/smooth_edges.wgsl"
-name = "Smooth edges"
-option = "smooth_edges"
-
-[[post]]
 file = "post/grade.wgsl"
+files = ["post/smooth_edges.wgsl"]
 name = "Look"
 
 # What the wind moves (vertex.wgsl).
@@ -235,16 +231,16 @@ id = "shadow_resolution"
 name = "Shadow resolution"
 description = "Higher is sharper and slower."
 type = "choice"
-values = ["1024", "2048", "4096"]
-default = "2048"
+values = ["1024", "1536", "2048", "4096"]
+default = "1536"
 
 [[options]]
 id = "shadow_distance"
 name = "Shadow distance"
 description = "How far shadows reach, in blocks."
 type = "choice"
-values = ["64", "96", "128", "192"]
-default = "96"
+values = ["48", "64", "80", "96", "128", "192"]
+default = "80"
 
 [[options]]
 id = "light_colour"

@@ -13,7 +13,8 @@ fn edge_depth(p: vec2<i32>, size: vec2<i32>) -> f32 {
     return textureLoad(scene_depth, clamp(p, vec2<i32>(0), size - vec2<i32>(1)), 0);
 }
 
-fn post(input: PostInput) -> vec4<f32> {
+// The picture at this pixel, smoothed.
+fn softened(input: PostInput) -> vec3<f32> {
     let size = vec2<i32>(textureDimensions(scene_depth));
     let p = vec2<i32>(input.uv * vec2<f32>(size));
 
@@ -27,7 +28,7 @@ fn post(input: PostInput) -> vec4<f32> {
     let near = max(d, max(max(d_n, d_s), max(d_w, d_e)));
     let bend = max(abs(d_n + d_s - 2.0 * d), abs(d_w + d_e - 2.0 * d)) * f32(size.y);
     if bend <= 0.4 * near {
-        return input.color;
+        return input.color.rgb;
     }
 
     let t = 1.0 / vec2<f32>(size);
@@ -40,7 +41,7 @@ fn post(input: PostInput) -> vec4<f32> {
     let top = max(m, max(max(n, s), max(w, e)));
     let range = top - min(m, min(min(n, s), min(w, e)));
     if range < max(0.03, top * 0.1) {
-        return input.color;
+        return input.color.rgb;
     }
     let nw = edge_luma(uv - t);
     let se = edge_luma(uv + t);
@@ -95,5 +96,5 @@ fn post(input: PostInput) -> vec4<f32> {
     let around = (2.0 * (n + s + w + e) + nw + ne + sw + se) / 12.0;
     let lone = smoothstep(0.0, 1.0, clamp(abs(around - m) / range, 0.0, 1.0));
     let shift = max(line, lone * lone * 0.6);
-    return vec4<f32>(textureSampleLevel(previous, linear_sampler, uv + step_out * shift, 0.0).rgb, 1.0);
+    return textureSampleLevel(previous, linear_sampler, uv + step_out * shift, 0.0).rgb;
 }

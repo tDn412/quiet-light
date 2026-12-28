@@ -1,5 +1,5 @@
-// The last pass, all in one so the picture is read and written once: adds the glow and the light
-// shafts, then exposure and white balance in linear light, then the look: contrast, vibrance,
+// The last pass, all in one so the picture is read and written once: smooths outlines
+// (smooth_edges.wgsl), adds the glow and the light shafts, then exposure and white balance in linear light, then the look: contrast, vibrance,
 // saturation, grain and a vignette.
 //
 // The picture is linear light and can be brighter than vanilla white (1.0). A look is
@@ -7,6 +7,7 @@
 // brightest channel, graded, and scaled back up. Scaling all channels together keeps
 // the hue, so saturation acts on bright light too, and highlights are never boosted.
 // With every slider at its neutral value the pass returns its input.
+override smooth_edges: bool = true;
 override glow: f32 = 0.4;
 override rays: f32 = 0.5;
 override quality: u32 = 1u;        // Low, Medium, High
@@ -20,7 +21,11 @@ override vignette: f32 = 0.25;
 override grain: f32 = 0.0;
 
 fn post(input: PostInput) -> vec4<f32> {
-    var lin = max(input.color.rgb, vec3<f32>(0.0));
+    var lin = input.color.rgb;
+    if smooth_edges {
+        lin = softened(input);
+    }
+    lin = max(lin, vec3<f32>(0.0));
     if glow > 0.0 {
         lin += textureSampleLevel(glow_y, linear_sampler, input.uv, 0.0).rgb * glow;
     }

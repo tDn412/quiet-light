@@ -24,7 +24,7 @@ so they are the next to turn off. Turning **Light shafts** and **Glow** to 0 ski
 ## Install
 
 1. In Horizon, open **Options → Video Settings → Shaders → Open Pack Folder** and put
-   `quiet_light-0.6.1.hshader` there.
+   `quiet_light-0.7.0.hshader` there.
 2. In **Shader Packs…**, pick **Quiet Light**, then tune it on its options page.
 
 ## Files

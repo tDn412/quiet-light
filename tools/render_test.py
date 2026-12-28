@@ -8,7 +8,7 @@ LOOK='post/grade.wgsl'
 opts=[o for o in man['options'] if f"override {o['id']}:" in R(LOOK)]
 num=lambda o,v:o['values'].index(v) if o['type']=='choice' else float(v)
 defaults={o['id']:num(o,o['default']) for o in opts}
-neutral=dict(glow=0,rays=0,quality=1,exposure=0,temperature=0,tint=0,contrast=1,vibrance=0,saturation=1,vignette=0,grain=0)
+neutral=dict(smooth_edges=0,glow=0,rays=0,quality=1,exposure=0,temperature=0,tint=0,contrast=1,vibrance=0,saturation=1,vignette=0,grain=0)
 ad=wgpu.gpu.request_adapter_sync(power_preference='high-performance')
 dev=ad.request_device_sync()
 PRE='''struct Frame{luminance:vec3<f32>,frame_index:u32,resolution:vec2<f32>,pad:vec2<f32>,sun_direction:vec3<f32>,rain:f32,light_direction:vec3<f32>,dimension:i32};
@@ -27,8 +27,9 @@ ENT='''
 # The glow and the light shafts, blank: only the colours are under test.
 BLANK=dev.create_texture(size=(1,1,1),format='rgba16float',usage=wgpu.TextureUsage.TEXTURE_BINDING).create_view()
 SAMP=dev.create_sampler()
+STUB='fn softened(i:PostInput)->vec3<f32>{return i.color.rgb;}\n'
 def one(img,f,opts,fi):
-    h,w,_=img.shape; code=PRE+R('common.wgsl')+R(f)+ENT
+    h,w,_=img.shape; code=PRE+STUB+R('common.wgsl')+R(f)+ENT
     names=re.findall(r'override (\w+)',R(f))
     u=np.array([.2126,.7152,.0722,0,w,h,0,0,0,1,0,0,0,1,0,0],'f4'); u.view('u4')[3]=fi
     B=wgpu.BufferUsage
@@ -56,7 +57,7 @@ for c in (.5,1.08,1.6): ok&=(np.diff(run(ramp,contrast=c)[0,:,0])>=-1e-4).all()
 ck('grey ramp monotonic at contrast .5/1.08/1.6',ok)
 ok=True
 for k in opts:
-    for v in ((k['min'],k['max']) if 'min' in k else range(len(k['values']))): r=run(T,**{**defaults,k['id']:v}); ok&=np.isfinite(r).all() and (r>=0).all()
+    for v in ((k['min'],k['max']) if 'min' in k else range(len(k.get('values',(0,1))))): r=run(T,**{**defaults,k['id']:v}); ok&=np.isfinite(r).all() and (r>=0).all()
 ck('finite and >=0 at every slider extreme',ok)
 for lv in (.002,.2,.7):
     s=[run(rgba(np.full((128,128,3),lv)),fi=f,grain=1)[...,0]**(1/2.2) for f in (1,2)]

@@ -19,13 +19,16 @@ fn beam_visibility(position: vec3<f32>, normal: vec3<f32>) -> f32 {
         return 1.0;
     }
     // Start off the surface, further where a texel covers more ground: stops a face shading itself.
-    let texel_ground = frame.shadow_center_texel * (1.0 + 6.0 * away);
-    let p = shadow_position(position + normal * (0.03 + 1.6 * texel_ground));
+    // The map is stretched toward its centre, so texels grow with the square of this away from it.
+    let k = frame.shadow_distortion;
+    let grow = 1.0 + away * k / (1.0 - k);
+    let p = shadow_position(position + normal * min(0.03 + 1.6 * frame.shadow_center_texel * grow * grow, 0.4));
     if any(p < vec3<f32>(0.0)) || any(p > vec3<f32>(1.0)) {
         return 1.0;
     }
     let z = p.z - 0.0002;
-    if quality == 0u {
+    // Far off a soft edge is thinner than a pixel: one comparison looks the same as four.
+    if quality == 0u || (away > 0.5 && quality == 1u) {
         return mix(textureSampleCompareLevel(shadow_map, shadow_sampler, p.xy, z), 1.0, smoothstep(0.75, 0.95, away));
     }
     // Each comparison already blends two by two texels, so four of them cover four by four.
@@ -74,14 +77,14 @@ fn relight(position: vec3<f32>, normal: vec3<f32>, facing: f32, light: vec2<f32>
 
     let strength = beam_strength() * shadow_strength;
     var beam = 0.0;
-    if strength > 0.0 && share > 0.0 && facing > 0.0 {
+    if strength > 0.0 && share > 0.01 && facing > 0.0 {
         beam = beam_visibility(position, normal) * smoothstep(0.0, 0.25, facing) * (0.75 + 0.25 * facing);
     }
     let shaded = vec3<f32>(0.20, 0.27, 0.41);
     let lit = shaded * 0.5 + beam_color() * 1.1;
     let from_sky = mix(vec3<f32>(1.0), mix(shaded, lit, beam), strength);
 
-    // Under the open sky by day no lamp shows: skip looking it up.
+    // Where no lamp shows, skip looking its colour up.
     if share > 0.98 {
         return from_sky;
     }

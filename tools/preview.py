@@ -311,7 +311,7 @@ class Preview:
             sky_color=sky, fog_color=fog, rain=float(rain), wetness=float(rain), thunder=0.0, resolution=np.array(size, float),
             eye_light=np.array([0., 1.]), render_distance=160.0, far=far, dimension=0, water_plane=11.0,
             reflection_resolution=np.array([W // 2, H // 2], float), shadow_distance=48.0, shadow_resolution=float(self.res),
-            shadow_center_texel=96.0 / self.res, luminance=np.array([.2126, .7152, .0722]), headroom=1.0, delta_time=0.016,
+            shadow_distortion=0.0, shadow_center_texel=96.0 / self.res, luminance=np.array([.2126, .7152, .0722]), headroom=1.0, delta_time=0.016,
             night_vision=0.0, in_water=0.0, darkness=0.0, blindness=0.0)
         u32 = dict(eye_in=0, precipitation=1, has_shadow=int(self.on(man['shadow'].get('option'))), frame_index=7, hdr=0,
             has_reflection=int('reflection' in man and self.on(man['reflection'].get('option'))))

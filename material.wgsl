@@ -8,18 +8,18 @@ override sunset: f32 = 0.7;
 // pixel would hold too much of it: far water would show stripes.
 fn wave_slope(p: vec2<f32>, away: f32) -> vec2<f32> {
     let t = frame.time;
+    let far = away * away;
     var s = vec2<f32>(0.0);
-    s += vec2<f32>(0.80, 0.60) * cos(dot(p, vec2<f32>(0.80, 0.60)) * 1.1 + t * 1.1) * 0.030 / (1.0 + pow(away / 70.0, 2.0));
-    s += vec2<f32>(-0.45, 0.89) * cos(dot(p, vec2<f32>(-0.45, 0.89)) * 2.3 + t * 1.7) * 0.026 / (1.0 + pow(away / 45.0, 2.0));
-    s += vec2<f32>(0.97, -0.24) * cos(dot(p, vec2<f32>(0.97, -0.24)) * 4.1 - t * 2.3) * 0.034 / (1.0 + pow(away / 28.0, 2.0));
-    s += vec2<f32>(-0.71, -0.71) * cos(dot(p, vec2<f32>(-0.71, -0.71)) * 9.7 + t * 3.1) * 0.036 / (1.0 + pow(away / 14.0, 2.0));
+    s += vec2<f32>(0.80, 0.60) * cos(dot(p, vec2<f32>(0.80, 0.60)) * 1.1 + t * 1.1) * 0.030 / (1.0 + far * 0.000204);
+    s += vec2<f32>(-0.45, 0.89) * cos(dot(p, vec2<f32>(-0.45, 0.89)) * 2.3 + t * 1.7) * 0.026 / (1.0 + far * 0.000494);
+    s += vec2<f32>(0.97, -0.24) * cos(dot(p, vec2<f32>(0.97, -0.24)) * 4.1 - t * 2.3) * 0.034 / (1.0 + far * 0.001276);
+    s += vec2<f32>(-0.71, -0.71) * cos(dot(p, vec2<f32>(-0.71, -0.71)) * 9.7 + t * 3.1) * 0.036 / (1.0 + far * 0.005102);
     return s;
 }
 
-// Where the solid world behind a point of the screen lies, camera-relative.
-fn behind(screen: vec2<f32>, depth: f32) -> vec3<f32> {
-    let v = frame.projection_inverse * vec4<f32>(screen.x * 2.0 - 1.0, 1.0 - screen.y * 2.0, max(depth, 1e-6), 1.0);
-    return (frame.view_inverse * vec4<f32>(v.xyz / v.w, 0.0)).xyz;
+// How far ahead of the camera a point of this depth lies.
+fn view_distance(depth: f32) -> f32 {
+    return frame.projection[3][2] / max(depth + frame.projection[2][2], 1e-6);
 }
 
 fn water(input: MaterialInput, base: vec3<f32>) -> vec4<f32> {
@@ -41,16 +41,18 @@ fn water(input: MaterialInput, base: vec3<f32>) -> vec4<f32> {
     if quality > 0u {
         let size = vec2<f32>(textureDimensions(opaque_depth));
         var spot = vec2<i32>(input.screen * size);
-        var ground = textureLoad(opaque_depth, spot, 0);
-        var thick = max(length(behind(input.screen, ground)) - away, 0.0);
+        let ground = textureLoad(opaque_depth, spot, 0);
+        let own = max(-(frame.view * vec4<f32>(input.position, 0.0)).z, 1e-3);
+        // A ray near the picture's edge is longer than its depth says.
+        let stretch = away / own;
+        var thick = max(view_distance(ground) - own, 0.0) * stretch;
         let bent = clamp(input.screen + lean * 0.25 * min(thick, 1.0) / (1.0 + 0.15 * away), vec2<f32>(0.0), vec2<f32>(0.999));
         let bent_spot = vec2<i32>(bent * size);
-        let bent_ground = textureLoad(opaque_depth, bent_spot, 0);
-        let bent_thick = length(behind(bent, bent_ground)) - away;
-        // What stands in front of the water must not smear into it.
-        if bent_thick > 0.0 {
+        let bent_thick = view_distance(textureLoad(opaque_depth, bent_spot, 0)) - own;
+        // What stands in front of the water, or at its edge, must not smear into it.
+        if bent_thick > 0.1 {
             spot = bent_spot;
-            thick = bent_thick;
+            thick = bent_thick * stretch;
         }
         // Water swallows the light its own colour lacks: red first in a blue lake.
         let hue = base / max(max(base.r, max(base.g, base.b)), 1e-4);
