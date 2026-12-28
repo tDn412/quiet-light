@@ -63,7 +63,7 @@ fn water(input: MaterialInput, base: vec3<f32>) -> vec4<f32> {
     }
 
     // Off the surface: the painted sky, and the world in the water's mirror.
-    let fresnel = 0.03 + 0.97 * pow(1.0 - clamp(dot(-view, n), 0.0, 1.0), 5.0);
+    let fresnel = mirror_share(dot(-view, n));
     var shown = mix(frame.fog_color, frame.sky_color, smoothstep(0.0, 0.35, r.y));
     if frame.dimension == 0 {
         shown = paint_sky(shown, r, sunset);
@@ -82,7 +82,12 @@ fn water(input: MaterialInput, base: vec3<f32>) -> vec4<f32> {
     }
     var color = mix(body, shown, amount);
 
-    let glint = pow(max(dot(r, frame.light_direction), 0.0), 700.0) * beam_strength() * input.light.y;
+    // Away from the light the power below is nothing.
+    var glint = 0.0;
+    let mirrored = dot(r, frame.light_direction);
+    if mirrored > 0.99 {
+        glint = pow(mirrored, 700.0) * beam_strength() * input.light.y;
+    }
     if glint > 0.001 {
         let day = select(0.6, 3.0, frame.sun_direction.y > 0.0);
         color += beam_color() * glint * day * beam_visibility(input.position, input.normal);
@@ -109,7 +114,7 @@ fn soak(input: MaterialInput, dry: vec3<f32>) -> vec3<f32> {
     let world = input.position.xz + frame.camera_position.xz;
     let puddle = smoothstep(0.45, 0.75, hollow(world * 0.23) * 0.7 + hollow(world * 0.9) * 0.3) * rain;
     let view = normalize(input.position);
-    let fresnel = 0.03 + 0.97 * pow(1.0 - clamp(-view.y, 0.0, 1.0), 5.0);
+    let fresnel = mirror_share(-view.y);
     let sky = mix(frame.fog_color, frame.sky_color, smoothstep(0.0, 0.6, -view.y));
     return mix(dry * (1.0 - 0.25 * rain - 0.15 * puddle), sky, fresnel * (0.12 * rain + 0.6 * puddle) + 0.16 * puddle);
 }
@@ -132,9 +137,9 @@ fn material(input: MaterialInput) -> Surface {
     if water_waves && input.fluid == 1u && input.normal.y > 0.7 && frame.eye_in == 0u {
         return Surface(water(input, color));
     }
-    // Plants and leaves (materials 1 to 4) shed the rain.
+    // Leaves (the one tag) shed the rain; plants have no level top.
     if wet_ground && frame.precipitation == 1u && frame.dimension == 0 && input.normal.y > 0.99
-        && input.fluid == 0u && input.material == 0u && input.emission <= 0.0 && !input.translucent {
+        && input.fluid == 0u && input.tags == 0u && input.emission <= 0.0 && !input.translucent {
         color = soak(input, color);
     }
     return Surface(vec4<f32>(color, input.albedo.a));

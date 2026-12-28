@@ -33,6 +33,12 @@ fn sun_low() -> f32 {
     let y = frame.sun_direction.y;
     return smoothstep(-0.12, 0.04, y) * (1.0 - smoothstep(0.12, 0.55, y));
 }
+// How much a smooth surface mirrors, by the cosine of the angle it is seen at (Schlick, for water).
+fn mirror_share(cosine: f32) -> f32 {
+    let x = 1.0 - clamp(cosine, 0.0, 1.0);
+    let x2 = x * x;
+    return 0.03 + 0.97 * x2 * x2 * x;
+}
 // The colour of direct light, about 1 in brightness: warm sun, golden when low, pale blue moon.
 fn beam_color() -> vec3<f32> {
     let sun = mix(vec3<f32>(1.04, 1.0, 0.93), vec3<f32>(1.35, 0.86, 0.48), sun_low());
@@ -54,10 +60,15 @@ fn paint_sky(sky_color: vec3<f32>, d: vec3<f32>, sunset: f32) -> vec3<f32> {
     let high = smoothstep(0.0, 0.8, d.y) * day * clear;
     let c = sky_color * mix(vec3<f32>(1.0), vec3<f32>(0.55, 0.74, 0.97), high);
 
+    // Most of the day and all night there is no gold to paint.
+    let golden = sun_low() * clear * sunset;
+    if golden <= 0.0 {
+        return c;
+    }
     let toward = max(dot(d, frame.sun_direction), 0.0);
     let band = exp(-abs(d.y) * 5.0);
     // Mixed, not added: over a bright sky an added gold would only burn out to white.
     let near = clamp(0.85 * pow(toward, 6.0) + 0.75 * band * (0.25 + 0.75 * toward * toward), 0.0, 0.92);
     let gold = mix(vec3<f32>(0.80, 0.30, 0.16), vec3<f32>(1.0, 0.56, 0.20), pow(toward, 4.0));
-    return mix(c, gold, near * sun_low() * clear * sunset);
+    return mix(c, gold, near * golden);
 }
