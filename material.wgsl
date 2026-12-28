@@ -1,5 +1,7 @@
 // Blocks: vanilla's colour under directional light, glowing blocks a little brighter, and water.
 override water_waves: bool = true;
+override reflections: bool = true;
+override sunset: f32 = 0.7;
 
 // The slope of a few crossing waves at a world point.
 fn wave_slope(p: vec2<f32>) -> vec2<f32> {
@@ -12,6 +14,12 @@ fn wave_slope(p: vec2<f32>) -> vec2<f32> {
     return s;
 }
 
+// Where the solid world behind a point of the screen lies, camera-relative.
+fn behind(screen: vec2<f32>, depth: f32) -> vec3<f32> {
+    let v = frame.projection_inverse * vec4<f32>(screen.x * 2.0 - 1.0, 1.0 - screen.y * 2.0, max(depth, 1e-6), 1.0);
+    return (frame.view_inverse * vec4<f32>(v.xyz / v.w, 0.0)).xyz;
+}
+
 fn water(input: MaterialInput, base: vec3<f32>) -> vec4<f32> {
     let away = length(input.position);
     let view = input.position / max(away, 1e-3);
@@ -20,18 +28,63 @@ fn water(input: MaterialInput, base: vec3<f32>) -> vec4<f32> {
     let n = normalize(vec3<f32>(-slope.x, 1.0, -slope.y));
     var r = reflect(view, n);
     r.y = abs(r.y);
+    // The waves' slope as seen on the screen, to bend what shows in and through the water.
+    let lean = (frame.view * vec4<f32>(n.x, 0.0, n.z, 0.0)).xy * vec2<f32>(1.0, -1.0);
 
+    // Deep water's own colour, a little greyer than vanilla's flat blue.
+    let deep = mix(vec3<f32>(dot(base, frame.luminance)), base, 0.75) * 0.8;
+
+    // Through the surface: the ground below, tinted more the deeper it lies.
+    var body = deep;
+    var cover = input.albedo.a * 0.85;
+    if quality > 0u {
+        let size = vec2<f32>(textureDimensions(opaque_depth));
+        var spot = vec2<i32>(input.screen * size);
+        var ground = textureLoad(opaque_depth, spot, 0);
+        var thick = max(length(behind(input.screen, ground)) - away, 0.0);
+        let bent = clamp(input.screen + lean * 0.25 * min(thick, 1.0) / (1.0 + 0.15 * away), vec2<f32>(0.0), vec2<f32>(0.999));
+        let bent_spot = vec2<i32>(bent * size);
+        let bent_ground = textureLoad(opaque_depth, bent_spot, 0);
+        let bent_thick = length(behind(bent, bent_ground)) - away;
+        // What stands in front of the water must not smear into it.
+        if bent_thick > 0.0 {
+            spot = bent_spot;
+            thick = bent_thick;
+        }
+        // Water swallows the light its own colour lacks: red first in a blue lake.
+        let hue = base / max(max(base.r, max(base.g, base.b)), 1e-4);
+        let clear = exp(-min(thick, 60.0) * (0.03 + 0.22 * (vec3<f32>(1.0) - hue)));
+        let murk = 1.0 - 0.8 * exp(-min(thick, 60.0) * 0.10);
+        body = mix(textureLoad(opaque_color, spot, 0).rgb * clear, deep, murk);
+        cover = 1.0;
+    }
+
+    // Off the surface: the painted sky, and the world in the water's mirror.
     let fresnel = 0.03 + 0.97 * pow(1.0 - clamp(dot(-view, n), 0.0, 1.0), 5.0);
-    let sky = mix(frame.fog_color, frame.sky_color, smoothstep(0.0, 0.6, r.y));
-    let mirror = fresnel * input.light.y;
-    var color = mix(base * 0.8, sky, mirror);
+    var shown = mix(frame.fog_color, frame.sky_color, smoothstep(0.0, 0.35, r.y));
+    if frame.dimension == 0 {
+        shown = paint_sky(shown, r, sunset);
+    }
+    // Little sky light means a roof: there the sky must not show.
+    var amount = fresnel * input.light.y;
+    if reflections && frame.has_reflection == 1u {
+        // The mirror is one level plane, right only for water at its height.
+        let off = abs(input.position.y + frame.camera_position.y - frame.water_plane);
+        let level = (1.0 - smoothstep(0.05, 0.2, off)) * step(0.99, input.normal.y);
+        let uv = clamp(input.screen + lean * 0.5 / (1.0 + 0.05 * away), vec2<f32>(0.002), vec2<f32>(0.998));
+        let seen = textureSampleLevel(reflection, reflection_sampler, uv, 0.0);
+        let solid = clamp(seen.a, 0.0, 1.0) * level;
+        shown = mix(shown, seen.rgb, solid);
+        amount = mix(amount, fresnel, solid);
+    }
+    var color = mix(body, shown, amount);
 
     let glint = pow(max(dot(r, frame.light_direction), 0.0), 700.0) * beam_strength() * input.light.y;
     if glint > 0.001 {
         let day = select(0.6, 3.0, frame.sun_direction.y > 0.0);
         color += beam_color() * glint * day * beam_visibility(input.position, input.normal);
     }
-    return vec4<f32>(color, clamp(mix(input.albedo.a * 0.85, 1.0, mirror) + glint, 0.0, 1.0));
+    return vec4<f32>(color, clamp(mix(cover, 1.0, amount) + glint, 0.0, 1.0));
 }
 
 fn material(input: MaterialInput) -> Surface {

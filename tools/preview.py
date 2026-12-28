@@ -392,7 +392,9 @@ class Preview:
         binds = dict(blocks=buf(self.blocks), sky_levels=buf(self.sky), shadow_store=one, reflection=blank,
             reflection_sampler=self.sampler, opaque_color=blank, opaque_depth=one)
         files = [*man['shared'], *man['material'].get('files', []), man['material']['file'], man['sky']['file']]
-        base = self.frame + INPUTS + self.lamps + ''.join(read(f) + '\n' for f in files) + WORLD
+        src, seen = ''.join(read(f) + '\n' for f in files), set()
+        src = re.sub(r'^override (\w+).*$', lambda m: '' if m[1] in seen else (seen.add(m[1]), m[0])[1], src, flags=re.M)
+        base = self.frame + INPUTS + self.lamps + src + WORLD
         dry, wet = base + 'const WET = false;\n', base + 'const WET = true;\n'
         self.shadow = self.tex(self.res, self.res)
         spare = self.tex(1, 1, 'r32float')

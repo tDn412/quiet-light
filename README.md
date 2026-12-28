@@ -13,7 +13,7 @@ Sun and moon shadows, warm light and a natural colour grade for
 - **Coloured light**: soul fire glows blue, redstone red, torches warm
 - **Smooth edges** on outlines, while block textures stay sharp
 - **Light shafts**, a soft **glow**, and a golden sky around a low sun
-- **Water** with waves, sky reflection and sun glints
+- **Water** that mirrors the land and the sky, with waves and sun glints, clear in the shallows and dark in the deep
 - **Colour**: exposure, white balance, contrast, vibrance, saturation, vignette, film grain
 
 Every part has its own option. If it runs slowly, set **Quality** to Low, then lower **Shadow resolution** and
@@ -22,7 +22,7 @@ Every part has its own option. If it runs slowly, set **Quality** to Low, then l
 ## Install
 
 1. In Horizon, open **Options → Video Settings → Shaders → Open Pack Folder** and put
-   `quiet_light-0.4.0.hshader` there.
+   `quiet_light-0.5.0.hshader` there.
 2. In **Shader Packs…**, pick **Quiet Light**, then tune it on its options page.
 
 ## Files

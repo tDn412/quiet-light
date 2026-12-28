@@ -45,3 +45,19 @@ fn beam_strength() -> f32 {
     }
     return smoothstep(0.02, 0.14, frame.light_direction.y) * (1.0 - 0.85 * frame.rain);
 }
+
+// Vanilla's sky colour in direction `d`, painted: a deeper blue overhead, and gold around a low
+// sun. The sky and its reflection in water share it.
+fn paint_sky(sky_color: vec3<f32>, d: vec3<f32>, sunset: f32) -> vec3<f32> {
+    let clear = 1.0 - frame.rain;
+    let day = smoothstep(-0.05, 0.2, frame.sun_direction.y);
+    let high = smoothstep(0.0, 0.8, d.y) * day * clear;
+    let c = sky_color * mix(vec3<f32>(1.0), vec3<f32>(0.55, 0.74, 0.97), high);
+
+    let toward = max(dot(d, frame.sun_direction), 0.0);
+    let band = exp(-abs(d.y) * 5.0);
+    // Mixed, not added: over a bright sky an added gold would only burn out to white.
+    let near = clamp(0.85 * pow(toward, 6.0) + 0.75 * band * (0.25 + 0.75 * toward * toward), 0.0, 0.92);
+    let gold = mix(vec3<f32>(0.80, 0.30, 0.16), vec3<f32>(1.0, 0.56, 0.20), pow(toward, 4.0));
+    return mix(c, gold, near * sun_low() * clear * sunset);
+}
