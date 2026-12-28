@@ -49,22 +49,24 @@ fn beam_visibility(position: vec3<f32>, normal: vec3<f32>) -> f32 {
 // The colour of the lamps that reach a point: warm by default, or that of the `[[lights]]` nearby.
 // `held` is the light of an item in a hand. Only the hue changes: how bright a lamp is and where walls
 // stop it stay vanilla's.
-fn lamp_color(position: vec3<f32>, held: vec3<f32>) -> vec3<f32> {
+fn lamp_color(position: vec3<f32>, held: vec3<f32>, lightmap: vec3<f32>) -> vec3<f32> {
     let warm = vec3<f32>(1.18, 0.95, 0.68);
     if light_colour <= 0.0 {
         return warm;
     }
     let near = block_light_color(position);
-    let reach = clamp(near.a, 0.0, 1.0);
-    let c = near.rgb * reach + held;
+    let c = near.rgb * clamp(near.a, 0.0, 1.0) + held;
     let bright = dot(c, vec3<f32>(0.30, 0.50, 0.20));
-    let hue = min(c / max(bright, 1e-4), vec3<f32>(1.7));
-    let known = clamp(reach + max(held.r, max(held.g, held.b)), 0.0, 1.0) * step(1e-3, bright);
+    // Vanilla's lamp light is yellow already, the more so the dimmer: take that out, or blue turns green.
+    let yellow = lightmap / max(max(lightmap.r, max(lightmap.g, lightmap.b)), 1e-4);
+    let hue = min(min(c / max(bright, 1e-6), vec3<f32>(1.7)) / max(yellow, vec3<f32>(0.25)), vec3<f32>(3.0));
+    // The reach fades long before the lamp's light does: keep the hue until little of it is left.
+    let known = smoothstep(0.0, 0.12, near.a + max(held.r, max(held.g, held.b)));
     return mix(warm, hue, known * light_colour);
 }
 
 // What vanilla's lit colour is multiplied by. `facing` is how squarely the surface meets the beam.
-fn relight(position: vec3<f32>, normal: vec3<f32>, facing: f32, light: vec2<f32>, held: vec3<f32>) -> vec3<f32> {
+fn relight(position: vec3<f32>, normal: vec3<f32>, facing: f32, light: vec2<f32>, held: vec3<f32>, lightmap: vec3<f32>) -> vec3<f32> {
     // Vanilla's brightness curve for a light level.
     let level = light / (4.0 - 3.0 * light);
     let sky = level.y * sky_level();
@@ -83,5 +85,5 @@ fn relight(position: vec3<f32>, normal: vec3<f32>, facing: f32, light: vec2<f32>
     if share > 0.98 {
         return from_sky;
     }
-    return mix(lamp_color(position, held), from_sky, share);
+    return mix(lamp_color(position, held, lightmap), from_sky, share);
 }

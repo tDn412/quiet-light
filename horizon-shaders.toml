@@ -1,7 +1,7 @@
 schema = 1
 id = "quiet_light"
 name = "Quiet Light"
-version = "0.6.0"
+version = "0.6.1"
 api = "0.2"
 description = "Soft sun and moon shadows, warm light, light shafts, glow and living water, with a natural colour grade."
 authors = ["tDn412"]
@@ -115,17 +115,17 @@ sprites = [
 
 # torches and flames
 [[lights]]
-color = [1.0, 0.88, 0.7]
+color = [1.0, 0.82, 0.6]
 blocks = ["torch", "wall_torch", "lantern", "campfire", "fire", "jack_o_lantern", "*candle*", "furnace", "smoker", "blast_furnace"]
 
 # lava
 [[lights]]
-color = [1.0, 0.74, 0.48]
+color = [1.0, 0.72, 0.45]
 blocks = ["lava", "lava_cauldron", "magma_block"]
 
 # soul fire
 [[lights]]
-color = [0.3, 0.78, 1.0]
+color = [0.24, 0.68, 1.0]
 blocks = ["soul_*"]
 
 # copper torches and lanterns
@@ -140,7 +140,7 @@ blocks = ["redstone_torch", "redstone_wall_torch", "redstone_ore", "deepslate_re
 
 # golden lamps
 [[lights]]
-color = [1.0, 0.92, 0.78]
+color = [1.0, 0.87, 0.68]
 blocks = ["glowstone", "shroomlight", "redstone_lamp", "ochre_froglight", "*copper_bulb", "cave_vines", "cave_vines_plant"]
 
 # sea light

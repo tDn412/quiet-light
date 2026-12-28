@@ -4,14 +4,15 @@ override water_waves: bool = true;
 override reflections: bool = true;
 override sunset: f32 = 0.7;
 
-// The slope of a few crossing waves at a world point.
-fn wave_slope(p: vec2<f32>) -> vec2<f32> {
+// The slope of a few crossing waves at a world point `away` blocks off. Each wave fades out where a
+// pixel would hold too much of it: far water would show stripes.
+fn wave_slope(p: vec2<f32>, away: f32) -> vec2<f32> {
     let t = frame.time;
     var s = vec2<f32>(0.0);
-    s += vec2<f32>(0.80, 0.60) * cos(dot(p, vec2<f32>(0.80, 0.60)) * 1.1 + t * 1.1) * 0.030;
-    s += vec2<f32>(-0.45, 0.89) * cos(dot(p, vec2<f32>(-0.45, 0.89)) * 2.3 + t * 1.7) * 0.026;
-    s += vec2<f32>(0.97, -0.24) * cos(dot(p, vec2<f32>(0.97, -0.24)) * 4.1 - t * 2.3) * 0.034;
-    s += vec2<f32>(-0.71, -0.71) * cos(dot(p, vec2<f32>(-0.71, -0.71)) * 9.7 + t * 3.1) * 0.036;
+    s += vec2<f32>(0.80, 0.60) * cos(dot(p, vec2<f32>(0.80, 0.60)) * 1.1 + t * 1.1) * 0.030 / (1.0 + pow(away / 70.0, 2.0));
+    s += vec2<f32>(-0.45, 0.89) * cos(dot(p, vec2<f32>(-0.45, 0.89)) * 2.3 + t * 1.7) * 0.026 / (1.0 + pow(away / 45.0, 2.0));
+    s += vec2<f32>(0.97, -0.24) * cos(dot(p, vec2<f32>(0.97, -0.24)) * 4.1 - t * 2.3) * 0.034 / (1.0 + pow(away / 28.0, 2.0));
+    s += vec2<f32>(-0.71, -0.71) * cos(dot(p, vec2<f32>(-0.71, -0.71)) * 9.7 + t * 3.1) * 0.036 / (1.0 + pow(away / 14.0, 2.0));
     return s;
 }
 
@@ -24,8 +25,7 @@ fn behind(screen: vec2<f32>, depth: f32) -> vec3<f32> {
 fn water(input: MaterialInput, base: vec3<f32>) -> vec4<f32> {
     let away = length(input.position);
     let view = input.position / max(away, 1e-3);
-    // Small waves would shimmer far off: calm them with distance.
-    let slope = wave_slope(input.position.xz + frame.camera_position.xz) / (1.0 + away * 0.03);
+    let slope = wave_slope(input.position.xz + frame.camera_position.xz, away);
     let n = normalize(vec3<f32>(-slope.x, 1.0, -slope.y));
     var r = reflect(view, n);
     r.y = abs(r.y);
@@ -125,7 +125,7 @@ fn material(input: MaterialInput) -> Surface {
         let hot = smoothstep(0.25, 0.8, dot(input.albedo.rgb, frame.luminance));
         color *= 1.0 + input.emission * hot * 0.8;
     } else {
-        color *= relight(input.position, normal, facing, input.light, input.colored_light);
+        color *= relight(input.position, normal, facing, input.light, input.colored_light, input.lightmap);
     }
     if water_waves && input.fluid == 1u && input.normal.y > 0.7 && frame.eye_in == 0u {
         return Surface(water(input, color));

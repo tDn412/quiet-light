@@ -6,7 +6,7 @@ fn entity(input: EntityInput) -> Surface {
     var color = flashed * (input.lightmap + input.colored_light);
     // The hand has a projection of its own, and particles have no surface to shade.
     if input.kind < 3u {
-        color *= relight(input.position, input.normal, dot(input.normal, frame.light_direction), input.light, input.colored_light);
+        color *= relight(input.position, input.normal, dot(input.normal, frame.light_direction), input.light, input.colored_light, input.lightmap);
     }
     return Surface(vec4<f32>(color, input.albedo.a * input.tint.a));
 }
