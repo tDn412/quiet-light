@@ -1,7 +1,7 @@
 schema = 1
 id = "quiet_light"
 name = "Quiet Light"
-version = "0.3.0"
+version = "0.4.0"
 api = "0.2"
 description = "Soft sun and moon shadows, warm light, light shafts, glow and living water, with a natural colour grade."
 authors = ["tDn412"]
@@ -60,10 +60,6 @@ option = "glow"
 file = "post/smooth_edges.wgsl"
 name = "Smooth edges"
 option = "smooth_edges"
-
-[[post]]
-file = "post/white_balance.wgsl"
-name = "Light and balance"
 
 [[post]]
 file = "post/grade.wgsl"
@@ -134,7 +130,7 @@ blocks = ["sculk_*", "calibrated_sculk_sensor"]
 [[pages]]
 id = "main"
 name = "Quiet Light"
-items = ["page:light", "page:colour"]
+items = ["quality", "page:light", "page:colour"]
 
 [[pages]]
 id = "light"
@@ -145,6 +141,14 @@ items = ["shadows", "mob_shadows", "shadow_strength", "shadow_softness", "shadow
 id = "colour"
 name = "Colour"
 items = ["exposure", "temperature", "tint", "contrast", "vibrance", "saturation", "vignette", "grain"]
+
+[[options]]
+id = "quality"
+name = "Quality"
+description = "Low is the fastest: hard shadow edges and no light shafts. High smooths shadows and shafts further."
+type = "choice"
+values = ["Low", "Medium", "High"]
+default = "Medium"
 
 [[options]]
 id = "shadows"

@@ -7,8 +7,9 @@ override shadows: bool = true;
 override shadow_strength: f32 = 0.85;
 override shadow_softness: f32 = 1.0;
 override light_colour: f32 = 0.8;
+override quality: u32 = 1u; // Low, Medium, High
 
-// How much of the beam reaches a point, 0..1: nine bilinear comparisons in the shadow map.
+// How much of the beam reaches a point, 0..1.
 fn beam_visibility(position: vec3<f32>, normal: vec3<f32>) -> f32 {
     if !shadows || frame.has_shadow == 0u {
         return 1.0;
@@ -23,13 +24,26 @@ fn beam_visibility(position: vec3<f32>, normal: vec3<f32>) -> f32 {
     if any(p < vec3<f32>(0.0)) || any(p > vec3<f32>(1.0)) {
         return 1.0;
     }
-    let spread = shadow_softness / frame.shadow_resolution;
-    var sum = 0.0;
-    for (var i = 0; i < 9; i++) {
-        let o = vec2<f32>(f32(i % 3) - 1.0, f32(i / 3) - 1.0) * spread;
-        sum += textureSampleCompareLevel(shadow_map, shadow_sampler, p.xy + o, p.z - 0.0002);
+    let z = p.z - 0.0002;
+    if quality == 0u {
+        return mix(textureSampleCompareLevel(shadow_map, shadow_sampler, p.xy, z), 1.0, smoothstep(0.75, 0.95, away));
     }
-    return mix(sum / 9.0, 1.0, smoothstep(0.75, 0.95, away));
+    // Each comparison already blends two by two texels, so four of them cover four by four.
+    let r = shadow_softness / frame.shadow_resolution;
+    var lit = 0.25 * (textureSampleCompareLevel(shadow_map, shadow_sampler, p.xy + vec2<f32>(-r, -r), z)
+        + textureSampleCompareLevel(shadow_map, shadow_sampler, p.xy + vec2<f32>(r, -r), z)
+        + textureSampleCompareLevel(shadow_map, shadow_sampler, p.xy + vec2<f32>(-r, r), z)
+        + textureSampleCompareLevel(shadow_map, shadow_sampler, p.xy + vec2<f32>(r, r), z));
+    // A wider edge has gaps between them. Fill those in, but only on an edge: most of the world is
+    // wholly lit or wholly shaded.
+    if (shadow_softness > 1.0 || quality == 2u) && lit > 0.0 && lit < 1.0 {
+        lit = lit * 4.0 / 9.0 + (textureSampleCompareLevel(shadow_map, shadow_sampler, p.xy, z)
+            + textureSampleCompareLevel(shadow_map, shadow_sampler, p.xy + vec2<f32>(-r, 0.0), z)
+            + textureSampleCompareLevel(shadow_map, shadow_sampler, p.xy + vec2<f32>(r, 0.0), z)
+            + textureSampleCompareLevel(shadow_map, shadow_sampler, p.xy + vec2<f32>(0.0, -r), z)
+            + textureSampleCompareLevel(shadow_map, shadow_sampler, p.xy + vec2<f32>(0.0, r), z)) / 9.0;
+    }
+    return mix(lit, 1.0, smoothstep(0.75, 0.95, away));
 }
 
 // The colour of the lamps that reach a point: warm by default, or that of the `[[lights]]` nearby.

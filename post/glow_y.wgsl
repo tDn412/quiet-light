@@ -1,12 +1,14 @@
-// One direction of the glow's blur.
+// One direction of the glow's blur: each sample after the first reads two texels at once.
 fn post(input: PostInput) -> vec4<f32> {
     let step = vec2<f32>(0.0, 1.0) / vec2<f32>(textureDimensions(glow_x));
-    var sum = vec3<f32>(0.0);
-    var total = 0.0;
-    for (var i = -6; i <= 6; i++) {
-        let w = exp(-f32(i * i) / 14.0);
-        sum += textureSampleLevel(glow_x, linear_sampler, input.uv + step * f32(i) * 1.5, 0.0).rgb * w;
-        total += w;
+    var sum = textureSampleLevel(glow_x, linear_sampler, input.uv, 0.0).rgb;
+    var total = 1.0;
+    for (var i = 0; i < 4; i++) {
+        let o = f32(i) * 2.0 + 1.5;
+        let w = 2.0 * exp(-o * o / 32.0);
+        sum += textureSampleLevel(glow_x, linear_sampler, input.uv + step * o, 0.0).rgb * w;
+        sum += textureSampleLevel(glow_x, linear_sampler, input.uv - step * o, 0.0).rgb * w;
+        total += 2.0 * w;
     }
     return vec4<f32>(sum / total, 1.0);
 }
