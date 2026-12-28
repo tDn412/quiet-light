@@ -1,0 +1,39 @@
+// Wind: leaves tremble and plants sway from the root up, in the world and in the shadow map.
+//
+// Only a corner's place decides how it moves, so two blocks that share a corner never come apart.
+override wind: f32 = 1.0;
+
+const LEAVES: u32 = 1u;
+const PLANT: u32 = 2u;
+const TALL_LOWER: u32 = 3u;
+const TALL_UPPER: u32 = 4u;
+
+// The wind at a world point, about -1..1: a sway, a quicker flutter, and gusts that cross the land.
+fn wind_at(p: vec3<f32>) -> vec2<f32> {
+    let t = frame.time;
+    let gust = 0.55 + 0.45 * sin(t * 0.45 - p.x * 0.06 - p.z * 0.04);
+    let sway = vec2<f32>(sin(t * 1.6 + p.x * 0.7 + p.z * 0.4), sin(t * 1.3 + p.z * 0.8 - p.x * 0.3 + 1.7));
+    let flutter = vec2<f32>(sin(t * 3.9 + p.z * 1.9 + p.y), sin(t * 3.4 + p.x * 2.1 + p.y * 1.3));
+    return (sway * 0.7 + flutter * 0.3) * gust * (1.0 + 0.5 * frame.rain + 0.3 * frame.thunder);
+}
+
+fn vertex(input: VertexInput) -> vec3<f32> {
+    let kind = input.material;
+    if wind <= 0.0 || kind == 0u || kind > TALL_UPPER || frame.dimension != 0 {
+        return input.position;
+    }
+    // Far off it would only shimmer.
+    let calm = 1.0 - smoothstep(40.0, 64.0, length(input.position));
+    if calm <= 0.0 {
+        return input.position;
+    }
+    let w = wind_at(input.position + frame.camera_position) * wind * calm;
+    if kind == LEAVES {
+        return input.position + vec3<f32>(w.x, 0.4 * (w.x + w.y), w.y) * 0.022;
+    }
+    // `uv.y` runs down the texture: 1 at the plant's foot, which stays put. A tall plant's halves
+    // meet at half its bend.
+    let up = 1.0 - clamp(input.uv.y, 0.0, 1.0);
+    let bend = select(select(0.5 + 0.5 * up, 0.5 * up, kind == TALL_LOWER) * 0.11, up * 0.07, kind == PLANT);
+    return input.position + vec3<f32>(w.x, 0.0, w.y) * bend;
+}

@@ -14,15 +14,17 @@ Sun and moon shadows, warm light and a natural colour grade for
 - **Smooth edges** on outlines, while block textures stay sharp
 - **Light shafts**, a soft **glow**, and a golden sky around a low sun
 - **Water** that mirrors the land and the sky, with waves and sun glints, clear in the shallows and dark in the deep
+- **Wind** in leaves, grass and flowers; softer rain and snow, and wet ground with puddles
 - **Colour**: exposure, white balance, contrast, vibrance, saturation, vignette, film grain
 
 Every part has its own option. If it runs slowly, set **Quality** to Low, then lower **Shadow resolution** and
-**Shadow distance**. Turning **Light shafts** and **Glow** to 0 skips their passes altogether.
+**Shadow distance**. **Water reflections** draw part of the world twice,
+so they are the next to turn off. Turning **Light shafts** and **Glow** to 0 skips their passes altogether.
 
 ## Install
 
 1. In Horizon, open **Options → Video Settings → Shaders → Open Pack Folder** and put
-   `quiet_light-0.5.0.hshader` there.
+   `quiet_light-0.6.0.hshader` there.
 2. In **Shader Packs…**, pick **Quiet Light**, then tune it on its options page.
 
 ## Files
@@ -33,7 +35,9 @@ Every part has its own option. If it runs slowly, set **Quality** to Low, then l
 | `common.wgsl` | colour helpers and the colour of the sun and the moon |
 | `lighting.wgsl` | shadows and directional light, for blocks and mobs |
 | `material.wgsl`, `entity.wgsl`, `sky.wgsl` | blocks and water, mobs and items, the sky |
+| `vertex.wgsl`, `weather.wgsl` | wind, rain and snow |
 | `post/` | smooth edges, light shafts, glow, and the colour grade |
 | `tools/pack.sh` | builds the `.hshader` |
 | `tools/render_test.py` | checks the colour pass on the GPU (needs `wgpu`, `numpy`) |
+| `tools/wind_test.py` | checks that the wind tears nothing apart |
 | `tools/preview.py` | draws a small block scene with the pack's own code, without the game |

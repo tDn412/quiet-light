@@ -1,7 +1,7 @@
 schema = 1
 id = "quiet_light"
 name = "Quiet Light"
-version = "0.5.0"
+version = "0.6.0"
 api = "0.2"
 description = "Soft sun and moon shadows, warm light, light shafts, glow and living water, with a natural colour grade."
 authors = ["tDn412"]
@@ -23,6 +23,12 @@ name = "Sky"
 [material]
 file = "material.wgsl"
 files = ["lighting.wgsl"]
+
+[vertex]
+file = "vertex.wgsl"
+
+[weather]
+file = "weather.wgsl"
 
 [reflection]
 option = "reflections"
@@ -67,6 +73,43 @@ option = "smooth_edges"
 [[post]]
 file = "post/grade.wgsl"
 name = "Look"
+
+# What the wind moves (vertex.wgsl).
+
+# Leaves
+[[materials]]
+id = 1
+sprites = [
+  "block/*_leaves",
+]
+
+# Low plants
+[[materials]]
+id = 2
+sprites = [
+  "block/short_grass", "block/short_dry_grass", "block/tall_dry_grass", "block/fern", "block/bush",
+  "block/firefly_bush*", "block/red_shrub", "block/dead_bush", "block/*_sapling", "block/dandelion",
+  "block/golden_dandelion", "block/poppy", "block/blue_orchid", "block/allium", "block/azure_bluet",
+  "block/*_tulip", "block/oxeye_daisy", "block/cornflower", "block/lily_of_the_valley", "block/wither_rose",
+  "block/torchflower", "block/torchflower_crop_stage*", "block/*_eyeblossom*", "block/wheat_stage*", "block/carrots_stage*",
+  "block/potatoes_stage*", "block/beetroots_stage*", "block/sweet_berry_bush_stage*",
+]
+
+# Tall plants, the lower half
+[[materials]]
+id = 3
+sprites = [
+  "block/tall_grass_bottom", "block/large_fern_bottom", "block/lilac_bottom", "block/rose_bush_bottom", "block/peony_bottom",
+  "block/sunflower_bottom",
+]
+
+# Tall plants, the upper half
+[[materials]]
+id = 4
+sprites = [
+  "block/tall_grass_top", "block/large_fern_top", "block/lilac_top", "block/rose_bush_top", "block/peony_top",
+  "block/sunflower_top",
+]
 
 # The colour each lamp throws on what is around it. Horizon gives a lamp the first entry that names it.
 
@@ -138,7 +181,7 @@ items = ["quality", "page:light", "page:colour"]
 [[pages]]
 id = "light"
 name = "Light and shadows"
-items = ["shadows", "mob_shadows", "shadow_strength", "shadow_softness", "shadow_resolution", "shadow_distance", "light_colour", "smooth_edges", "rays", "glow", "sunset", "water_waves", "reflections"]
+items = ["shadows", "mob_shadows", "shadow_strength", "shadow_softness", "shadow_resolution", "shadow_distance", "light_colour", "smooth_edges", "rays", "glow", "sunset", "water_waves", "reflections", "wind", "wet_ground"]
 
 [[pages]]
 id = "colour"
@@ -261,6 +304,23 @@ default = true
 id = "reflections"
 name = "Water reflections"
 description = "Land and buildings mirrored in water. Draws part of the world twice: turn it off for speed. Needs Water on."
+type = "bool"
+default = true
+
+[[options]]
+id = "wind"
+name = "Wind"
+description = "How far leaves and plants sway. More in rain. 0 keeps them still."
+type = "float"
+default = 1.0
+min = 0.0
+max = 2.0
+step = 0.1
+
+[[options]]
+id = "wet_ground"
+name = "Wet ground"
+description = "Rain darkens the ground and leaves puddles that catch the sky."
 type = "bool"
 default = true
 

@@ -1,4 +1,5 @@
 // Blocks: vanilla's colour under directional light, glowing blocks a little brighter, and water.
+override wet_ground: bool = true;
 override water_waves: bool = true;
 override reflections: bool = true;
 override sunset: f32 = 0.7;
@@ -87,6 +88,30 @@ fn water(input: MaterialInput, base: vec3<f32>) -> vec4<f32> {
     return vec4<f32>(color, clamp(mix(cover, 1.0, amount) + glint, 0.0, 1.0));
 }
 
+// Smooth noise, 0..1, for where puddles gather.
+fn hollow(p: vec2<f32>) -> f32 {
+    let i = floor(p);
+    let f = fract(p);
+    let u = f * f * (3.0 - 2.0 * f);
+    return mix(mix(hash12(i), hash12(i + vec2<f32>(1.0, 0.0)), u.x),
+               mix(hash12(i + vec2<f32>(0.0, 1.0)), hash12(i + vec2<f32>(1.0, 1.0)), u.x), u.y);
+}
+
+// Ground the rain falls on: darker, with a sheen of sky where the water stands.
+fn soak(input: MaterialInput, dry: vec3<f32>) -> vec3<f32> {
+    let open = smoothstep(0.88, 0.97, input.light.y);
+    let rain = max(frame.rain, frame.wetness) * open;
+    if rain <= 0.0 {
+        return dry;
+    }
+    let world = input.position.xz + frame.camera_position.xz;
+    let puddle = smoothstep(0.45, 0.75, hollow(world * 0.23) * 0.7 + hollow(world * 0.9) * 0.3) * rain;
+    let view = normalize(input.position);
+    let fresnel = 0.03 + 0.97 * pow(1.0 - clamp(-view.y, 0.0, 1.0), 5.0);
+    let sky = mix(frame.fog_color, frame.sky_color, smoothstep(0.0, 0.6, -view.y));
+    return mix(dry * (1.0 - 0.25 * rain - 0.15 * puddle), sky, fresnel * (0.12 * rain + 0.6 * puddle) + 0.16 * puddle);
+}
+
 fn material(input: MaterialInput) -> Surface {
     // Crossed plants have slanted normals that turn with the camera: light them as if from above.
     let axis = max(abs(input.normal.x), max(abs(input.normal.y), abs(input.normal.z)));
@@ -104,6 +129,11 @@ fn material(input: MaterialInput) -> Surface {
     }
     if water_waves && input.fluid == 1u && input.normal.y > 0.7 && frame.eye_in == 0u {
         return Surface(water(input, color));
+    }
+    // Plants and leaves (materials 1 to 4) shed the rain.
+    if wet_ground && frame.precipitation == 1u && frame.dimension == 0 && input.normal.y > 0.99
+        && input.fluid == 0u && input.material == 0u && input.emission <= 0.0 && !input.translucent {
+        color = soak(input, color);
     }
     return Surface(vec4<f32>(color, input.albedo.a));
 }
