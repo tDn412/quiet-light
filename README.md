@@ -26,5 +26,3 @@ With every slider at its neutral value (contrast and saturation 1, the rest 0) t
 | `post/grade.wgsl` | pass 2: contrast, vibrance, saturation, grain, vignette |
 | `tools/pack.sh` | builds the `.hshader` |
 | `tools/render_test.py` | runs the passes on the GPU over a drawn test scene and checks the results (needs `wgpu`, `numpy`, `pillow`) |
-
-Made with the help of AI (Claude). MIT, see [LICENSE](LICENSE).
