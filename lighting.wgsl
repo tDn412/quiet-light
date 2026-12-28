@@ -51,9 +51,9 @@ fn beam_visibility(position: vec3<f32>, normal: vec3<f32>) -> f32 {
 
 // The colour of the lamps that reach a point: warm, or that of a light in a hand (its `[[lights]]`
 // colour) and of the coloured lamps nearby (lamps.wgsl).
-// `held` is the light of an item in a hand, `level` the block light here, 0..1. Only the hue changes: how bright a lamp is and where walls
+// `held` is the light of an item in a hand. Only the hue changes: how bright a lamp is and where walls
 // stop it stay vanilla's.
-fn lamp_color(position: vec3<f32>, level: f32, held: vec3<f32>, lightmap: vec3<f32>) -> vec3<f32> {
+fn lamp_color(position: vec3<f32>, held: vec3<f32>, lightmap: vec3<f32>) -> vec3<f32> {
     let warm = vec3<f32>(1.18, 0.95, 0.68);
     if light_colour <= 0.0 {
         return warm;
@@ -64,11 +64,8 @@ fn lamp_color(position: vec3<f32>, level: f32, held: vec3<f32>, lightmap: vec3<f
     // Vanilla's lamp light is yellow already, the more so the dimmer: take that out, or blue turns green.
     let yellow = lightmap / max(max(lightmap.r, max(lightmap.g, lightmap.b)), 1e-4);
     let hue = min(min(c / max(bright, 1e-6), vec3<f32>(1.7)) / max(yellow, vec3<f32>(0.25)), vec3<f32>(3.0));
-    // `near.a` falls with the square of the way to a coloured lamp, so its root falls as light levels
-    // do. How much of the light here it accounts for tells the lamp's own light from that of a torch,
-    // which has no entry: a torch stays warm beside a blue flame.
-    let own = 0.8 * sqrt(clamp(near.a, 0.0, 1.0)) / max(level, 0.07);
-    let known = max(smoothstep(0.2, 0.7, own), smoothstep(0.0, 0.12, max(held.r, max(held.g, held.b))));
+    // The reach fades long before the lamp's light does: keep the hue until little of it is left.
+    let known = smoothstep(0.0, 0.12, near.a + max(held.r, max(held.g, held.b)));
     return mix(warm, hue, known * light_colour);
 }
 
@@ -92,5 +89,5 @@ fn relight(position: vec3<f32>, normal: vec3<f32>, facing: f32, light: vec2<f32>
     if share > 0.98 {
         return from_sky;
     }
-    return mix(lamp_color(position, light.x, held, lightmap), from_sky, share);
+    return mix(lamp_color(position, held, lightmap), from_sky, share);
 }

@@ -114,8 +114,16 @@ sprites = [
 ]
 
 # The colour each lamp throws on what is around it. Horizon gives a lamp the first entry that names it.
-# Only lamps whose light is not the usual warm one, which `lamp_color` gives anyway: torches, lava,
-# glowstone and the like stay out.
+
+# torches and flames
+[[lights]]
+color = [1.0, 0.82, 0.6]
+blocks = ["torch", "wall_torch", "lantern", "campfire", "fire", "jack_o_lantern", "*candle*", "furnace", "smoker", "blast_furnace"]
+
+# lava
+[[lights]]
+color = [1.0, 0.72, 0.45]
+blocks = ["lava", "lava_cauldron", "magma_block"]
 
 # soul fire
 [[lights]]
@@ -132,15 +140,20 @@ blocks = ["copper_torch", "copper_wall_torch", "*copper_lantern"]
 color = [1.0, 0.25, 0.16]
 blocks = ["redstone_torch", "redstone_wall_torch", "redstone_ore", "deepslate_redstone_ore"]
 
+# golden lamps
+[[lights]]
+color = [1.0, 0.87, 0.68]
+blocks = ["glowstone", "shroomlight", "redstone_lamp", "ochre_froglight", "*copper_bulb", "cave_vines", "cave_vines_plant"]
+
 # sea light
 [[lights]]
 color = [0.66, 0.93, 1.0]
 blocks = ["sea_lantern", "beacon", "conduit", "sea_pickle"]
 
-# green froglight
+# green froglight and glow lichen
 [[lights]]
 color = [0.62, 1.0, 0.68]
-blocks = ["verdant_froglight"]
+blocks = ["verdant_froglight", "glow_lichen"]
 
 # pink froglight
 [[lights]]
