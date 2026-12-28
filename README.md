@@ -10,7 +10,8 @@ Sun and moon shadows, warm light and a natural colour grade for
 
 - **Shadows** from the sun and the moon, cast by blocks and mobs, with soft edges
 - **Warm sunlight**, cool shade, and torches that keep their light inside a shadow
-- **Coloured light**: soul fire glows blue, redstone red, torches warm
+- **Coloured light** in your hand: a soul torch glows blue, a redstone torch red. Lamps you place are warm;
+  a second pack, `quiet_light_lamps`, colours those too but hitches every 16 blocks (see `lamps.wgsl`)
 - **Smooth edges** on outlines, while block textures stay sharp
 - **Light shafts**, a soft **glow**, and a golden sky around a low sun
 - **Water** that mirrors the land and the sky, with waves and sun glints, clear in the shallows and dark in the deep
@@ -24,7 +25,7 @@ so they are the next to turn off. Turning **Light shafts** and **Glow** to 0 ski
 ## Install
 
 1. In Horizon, open **Options → Video Settings → Shaders → Open Pack Folder** and put
-   `quiet_light-0.7.1.hshader` there.
+   `quiet_light-0.8.0.hshader` there.
 2. In **Shader Packs…**, pick **Quiet Light**, then tune it on its options page.
 
 ## Files
@@ -34,6 +35,7 @@ so they are the next to turn off. Turning **Light shafts** and **Glow** to 0 ski
 | `horizon-shaders.toml` | the manifest: stages, passes and options |
 | `common.wgsl` | colour helpers and the colour of the sun and the moon |
 | `lighting.wgsl` | shadows and directional light, for blocks and mobs |
+| `lamps.wgsl` | coloured lamps: none in the main pack, `tools/pack.sh lamps` packs the version with them |
 | `material.wgsl`, `entity.wgsl`, `sky.wgsl` | blocks and water, mobs and items, the sky |
 | `vertex.wgsl`, `weather.wgsl` | wind, rain and snow |
 | `post/` | smooth edges, light shafts, glow, and the colour grade |
