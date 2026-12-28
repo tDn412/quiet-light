@@ -6,6 +6,7 @@
 override shadows: bool = true;
 override shadow_strength: f32 = 0.85;
 override shadow_softness: f32 = 1.0;
+override light_colour: f32 = 0.8;
 
 // How much of the beam reaches a point, 0..1: nine bilinear comparisons in the shadow map.
 fn beam_visibility(position: vec3<f32>, normal: vec3<f32>) -> f32 {
@@ -31,8 +32,25 @@ fn beam_visibility(position: vec3<f32>, normal: vec3<f32>) -> f32 {
     return mix(sum / 9.0, 1.0, smoothstep(0.75, 0.95, away));
 }
 
+// The colour of the lamps that reach a point: warm by default, or that of the `[[lights]]` nearby.
+// `held` is the light of an item in a hand. Only the hue changes: how bright a lamp is and where walls
+// stop it stay vanilla's.
+fn lamp_color(position: vec3<f32>, held: vec3<f32>) -> vec3<f32> {
+    let warm = vec3<f32>(1.18, 0.95, 0.68);
+    if light_colour <= 0.0 {
+        return warm;
+    }
+    let near = block_light_color(position);
+    let reach = clamp(near.a, 0.0, 1.0);
+    let c = near.rgb * reach + held;
+    let bright = dot(c, vec3<f32>(0.30, 0.50, 0.20));
+    let hue = min(c / max(bright, 1e-4), vec3<f32>(1.7));
+    let known = clamp(reach + max(held.r, max(held.g, held.b)), 0.0, 1.0) * step(1e-3, bright);
+    return mix(warm, hue, known * light_colour);
+}
+
 // What vanilla's lit colour is multiplied by. `facing` is how squarely the surface meets the beam.
-fn relight(position: vec3<f32>, normal: vec3<f32>, facing: f32, light: vec2<f32>) -> vec3<f32> {
+fn relight(position: vec3<f32>, normal: vec3<f32>, facing: f32, light: vec2<f32>, held: vec3<f32>) -> vec3<f32> {
     // Vanilla's brightness curve for a light level.
     let level = light / (4.0 - 3.0 * light);
     let sky = level.y * sky_level();
@@ -47,6 +65,9 @@ fn relight(position: vec3<f32>, normal: vec3<f32>, facing: f32, light: vec2<f32>
     let lit = shaded * 0.5 + beam_color() * 1.1;
     let from_sky = mix(vec3<f32>(1.0), mix(shaded, lit, beam), strength);
 
-    let torch = vec3<f32>(1.18, 0.95, 0.68);
-    return mix(torch, from_sky, share);
+    // Under the open sky by day no lamp shows: skip looking it up.
+    if share > 0.98 {
+        return from_sky;
+    }
+    return mix(lamp_color(position, held), from_sky, share);
 }

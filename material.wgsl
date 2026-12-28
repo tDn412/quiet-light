@@ -47,7 +47,7 @@ fn material(input: MaterialInput) -> Surface {
         let hot = smoothstep(0.25, 0.8, dot(input.albedo.rgb, frame.luminance));
         color *= 1.0 + input.emission * hot * 0.8;
     } else {
-        color *= relight(input.position, normal, facing, input.light);
+        color *= relight(input.position, normal, facing, input.light, input.colored_light);
     }
     if water_waves && input.fluid == 1u && input.normal.y > 0.7 && frame.eye_in == 0u {
         return Surface(water(input, color));

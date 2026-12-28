@@ -1,7 +1,7 @@
 schema = 1
 id = "quiet_light"
 name = "Quiet Light"
-version = "0.2.0"
+version = "0.3.0"
 api = "0.2"
 description = "Soft sun and moon shadows, warm light, light shafts, glow and living water, with a natural colour grade."
 authors = ["tDn412"]
@@ -57,12 +57,79 @@ scale = 0.25
 option = "glow"
 
 [[post]]
+file = "post/smooth_edges.wgsl"
+name = "Smooth edges"
+option = "smooth_edges"
+
+[[post]]
 file = "post/white_balance.wgsl"
 name = "Light and balance"
 
 [[post]]
 file = "post/grade.wgsl"
 name = "Look"
+
+# The colour each lamp throws on what is around it. Horizon gives a lamp the first entry that names it.
+
+# torches and flames
+[[lights]]
+color = [1.0, 0.88, 0.7]
+blocks = ["torch", "wall_torch", "lantern", "campfire", "fire", "jack_o_lantern", "*candle*", "furnace", "smoker", "blast_furnace"]
+
+# lava
+[[lights]]
+color = [1.0, 0.74, 0.48]
+blocks = ["lava", "lava_cauldron", "magma_block"]
+
+# soul fire
+[[lights]]
+color = [0.3, 0.78, 1.0]
+blocks = ["soul_*"]
+
+# copper torches and lanterns
+[[lights]]
+color = [0.55, 1.0, 0.55]
+blocks = ["copper_torch", "copper_wall_torch", "*copper_lantern"]
+
+# redstone
+[[lights]]
+color = [1.0, 0.25, 0.16]
+blocks = ["redstone_torch", "redstone_wall_torch", "redstone_ore", "deepslate_redstone_ore"]
+
+# golden lamps
+[[lights]]
+color = [1.0, 0.92, 0.78]
+blocks = ["glowstone", "shroomlight", "redstone_lamp", "ochre_froglight", "*copper_bulb", "cave_vines", "cave_vines_plant"]
+
+# sea light
+[[lights]]
+color = [0.66, 0.93, 1.0]
+blocks = ["sea_lantern", "beacon", "conduit", "sea_pickle"]
+
+# green froglight and glow lichen
+[[lights]]
+color = [0.62, 1.0, 0.68]
+blocks = ["verdant_froglight", "glow_lichen"]
+
+# pink froglight
+[[lights]]
+color = [1.0, 0.7, 0.92]
+blocks = ["pearlescent_froglight"]
+
+# portals, amethyst and crying obsidian
+[[lights]]
+color = [0.74, 0.45, 1.0]
+blocks = ["nether_portal", "crying_obsidian", "respawn_anchor", "amethyst_cluster", "*_amethyst_bud", "ender_chest"]
+
+# end rods
+[[lights]]
+color = [0.92, 0.88, 1.0]
+blocks = ["end_rod"]
+
+# sculk
+[[lights]]
+color = [0.3, 0.72, 0.9]
+blocks = ["sculk_*", "calibrated_sculk_sensor"]
 
 [[pages]]
 id = "main"
@@ -72,7 +139,7 @@ items = ["page:light", "page:colour"]
 [[pages]]
 id = "light"
 name = "Light and shadows"
-items = ["shadows", "mob_shadows", "shadow_strength", "shadow_softness", "shadow_resolution", "shadow_distance", "rays", "glow", "sunset", "water_waves"]
+items = ["shadows", "mob_shadows", "shadow_strength", "shadow_softness", "shadow_resolution", "shadow_distance", "light_colour", "smooth_edges", "rays", "glow", "sunset", "water_waves"]
 
 [[pages]]
 id = "colour"
@@ -128,6 +195,23 @@ description = "How far shadows reach, in blocks."
 type = "choice"
 values = ["64", "96", "128", "192"]
 default = "96"
+
+[[options]]
+id = "light_colour"
+name = "Coloured light"
+description = "How much of its own colour a lamp throws: blue soul fire, red redstone. 0 is one warm light for all."
+type = "float"
+default = 0.8
+min = 0.0
+max = 1.0
+step = 0.05
+
+[[options]]
+id = "smooth_edges"
+name = "Smooth edges"
+description = "Softens the stair steps on outlines. Block textures stay sharp."
+type = "bool"
+default = true
 
 [[options]]
 id = "rays"

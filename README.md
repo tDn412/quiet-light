@@ -10,6 +10,8 @@ Sun and moon shadows, warm light and a natural colour grade for
 
 - **Shadows** from the sun and the moon, cast by blocks and mobs, with soft edges
 - **Warm sunlight**, cool shade, and torches that keep their light inside a shadow
+- **Coloured light**: soul fire glows blue, redstone red, torches warm
+- **Smooth edges** on outlines, while block textures stay sharp
 - **Light shafts**, a soft **glow**, and a golden sky around a low sun
 - **Water** with waves, sky reflection and sun glints
 - **Colour**: exposure, white balance, contrast, vibrance, saturation, vignette, film grain
@@ -20,7 +22,7 @@ then set **Light shafts** to 0.
 ## Install
 
 1. In Horizon, open **Options → Video Settings → Shaders → Open Pack Folder** and put
-   `quiet_light-0.2.0.hshader` there.
+   `quiet_light-0.3.0.hshader` there.
 2. In **Shader Packs…**, pick **Quiet Light**, then tune it on its options page.
 
 ## Files
@@ -31,6 +33,7 @@ then set **Light shafts** to 0.
 | `common.wgsl` | colour helpers and the colour of the sun and the moon |
 | `lighting.wgsl` | shadows and directional light, for blocks and mobs |
 | `material.wgsl`, `entity.wgsl`, `sky.wgsl` | blocks and water, mobs and items, the sky |
-| `post/` | light shafts, glow, exposure and white balance, the look |
+| `post/` | smooth edges, light shafts, glow, exposure and white balance, the look |
 | `tools/pack.sh` | builds the `.hshader` |
 | `tools/render_test.py` | checks the colour pass on the GPU (needs `wgpu`, `numpy`) |
+| `tools/preview.py` | draws a small block scene with the pack's own code, without the game |
