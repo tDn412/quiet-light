@@ -1,0 +1,52 @@
+// Sun and moon light with shadows, shared by blocks (material.wgsl) and mobs (entity.wgsl).
+//
+// Vanilla's light has no direction. This splits it into the sky's share and the torches' share
+// by the light levels, then remakes only the sky's share from a direct beam and a cool ambient.
+// So a torch-lit wall keeps its light inside a shadow, and a cave looks the same day and night.
+override shadows: bool = true;
+override shadow_strength: f32 = 0.85;
+override shadow_softness: f32 = 1.0;
+
+// How much of the beam reaches a point, 0..1: nine bilinear comparisons in the shadow map.
+fn beam_visibility(position: vec3<f32>, normal: vec3<f32>) -> f32 {
+    if !shadows || frame.has_shadow == 0u {
+        return 1.0;
+    }
+    let away = length(position.xz) / max(frame.shadow_distance, 1.0);
+    if away > 0.95 {
+        return 1.0;
+    }
+    // Start off the surface, further where a texel covers more ground: stops a face shading itself.
+    let texel_ground = frame.shadow_center_texel * (1.0 + 6.0 * away);
+    let p = shadow_position(position + normal * (0.03 + 1.6 * texel_ground));
+    if any(p < vec3<f32>(0.0)) || any(p > vec3<f32>(1.0)) {
+        return 1.0;
+    }
+    let spread = shadow_softness / frame.shadow_resolution;
+    var sum = 0.0;
+    for (var i = 0; i < 9; i++) {
+        let o = vec2<f32>(f32(i % 3) - 1.0, f32(i / 3) - 1.0) * spread;
+        sum += textureSampleCompareLevel(shadow_map, shadow_sampler, p.xy + o, p.z - 0.0002);
+    }
+    return mix(sum / 9.0, 1.0, smoothstep(0.75, 0.95, away));
+}
+
+// What vanilla's lit colour is multiplied by. `facing` is how squarely the surface meets the beam.
+fn relight(position: vec3<f32>, normal: vec3<f32>, facing: f32, light: vec2<f32>) -> vec3<f32> {
+    // Vanilla's brightness curve for a light level.
+    let level = light / (4.0 - 3.0 * light);
+    let sky = level.y * sky_level();
+    let share = sky / max(sky + level.x, 1e-4);
+
+    let strength = beam_strength() * shadow_strength;
+    var beam = 0.0;
+    if strength > 0.0 && share > 0.0 && facing > 0.0 {
+        beam = beam_visibility(position, normal) * smoothstep(0.0, 0.25, facing) * (0.75 + 0.25 * facing);
+    }
+    let shaded = vec3<f32>(0.20, 0.27, 0.41);
+    let lit = shaded * 0.5 + beam_color() * 1.1;
+    let from_sky = mix(vec3<f32>(1.0), mix(shaded, lit, beam), strength);
+
+    let torch = vec3<f32>(1.18, 0.95, 0.68);
+    return mix(torch, from_sky, share);
+}

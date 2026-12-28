@@ -22,3 +22,26 @@ fn hash12(p: vec2<f32>) -> f32 {
     p3 += dot(p3, p3.yzx + vec3<f32>(33.33));
     return fract((p3.x + p3.y) * p3.z);
 }
+
+// How bright the sky lights the world: 1 by day, a little by night, less in rain.
+fn sky_level() -> f32 {
+    let day = smoothstep(-0.18, 0.15, frame.sun_direction.y);
+    return mix(0.12, 1.0, day) * (1.0 - 0.35 * frame.rain);
+}
+// 1 while the sun is near the horizon, 0 at noon and by night.
+fn sun_low() -> f32 {
+    let y = frame.sun_direction.y;
+    return smoothstep(-0.12, 0.04, y) * (1.0 - smoothstep(0.12, 0.55, y));
+}
+// The colour of direct light, about 1 in brightness: warm sun, golden when low, pale blue moon.
+fn beam_color() -> vec3<f32> {
+    let sun = mix(vec3<f32>(1.04, 1.0, 0.93), vec3<f32>(1.35, 0.86, 0.48), sun_low());
+    return select(vec3<f32>(0.85, 1.0, 1.3), sun, frame.sun_direction.y > 0.0);
+}
+// Direct light fades out while the sun and the moon change places at the horizon, and in rain.
+fn beam_strength() -> f32 {
+    if frame.dimension != 0 {
+        return 0.0;
+    }
+    return smoothstep(0.02, 0.14, frame.light_direction.y) * (1.0 - 0.85 * frame.rain);
+}

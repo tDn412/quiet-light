@@ -1,13 +1,16 @@
 import os, sys
 import wgpu, numpy as np, re, tomllib
-from PIL import Image, ImageDraw
 P=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','')
 R=lambda f:open(P+f).read()
-man=tomllib.load(open(P+'horizon-shaders.toml','rb')); defaults={o['id']:float(o['default']) for o in man['options']}
-neutral=dict(exposure=0,temperature=0,tint=0,contrast=1,vibrance=0,saturation=1,vignette=0,grain=0)
+man=tomllib.load(open(P+'horizon-shaders.toml','rb')); 
+# Tests the colour pass alone: the others need the game's depth and shadow map.
+LOOK='post/grade.wgsl'
+opts=[o for o in man['options'] if f"override {o['id']}:" in R(LOOK)]
+defaults={o['id']:float(o['default']) for o in opts}
+neutral=dict(contrast=1,vibrance=0,saturation=1,vignette=0,grain=0)
 ad=wgpu.gpu.request_adapter_sync(power_preference='high-performance')
 dev=ad.request_device_sync()
-PRE='''struct Frame{luminance:vec3<f32>,frame_index:u32,resolution:vec2<f32>,pad:vec2<f32>};
+PRE='''struct Frame{luminance:vec3<f32>,frame_index:u32,resolution:vec2<f32>,pad:vec2<f32>,sun_direction:vec3<f32>,rain:f32,light_direction:vec3<f32>,dimension:i32};
 struct PostInput{uv:vec2<f32>,pixel:vec2<f32>,color:vec4<f32>,depth:f32};
 @group(0) @binding(0) var<uniform> frame:Frame;
 @group(0) @binding(1) var<storage,read> src:array<vec4<f32>>;
@@ -20,7 +23,7 @@ ENT='''
 def one(img,f,opts,fi):
     h,w,_=img.shape; code=PRE+R('common.wgsl')+R(f)+ENT
     names=re.findall(r'override (\w+)',R(f))
-    u=np.array([.2126,.7152,.0722,0,w,h,0,0],'f4'); u.view('u4')[3]=fi
+    u=np.array([.2126,.7152,.0722,0,w,h,0,0,0,1,0,0,0,1,0,0],'f4'); u.view('u4')[3]=fi
     B=wgpu.BufferUsage
     ub=dev.create_buffer_with_data(data=u,usage=B.UNIFORM); sb=dev.create_buffer_with_data(data=img.astype('f4').tobytes(),usage=B.STORAGE)
     db=dev.create_buffer(size=w*h*16,usage=B.STORAGE|B.COPY_SRC)
@@ -30,9 +33,7 @@ def one(img,f,opts,fi):
     return np.frombuffer(dev.queue.read_buffer(db),'f4').reshape(h,w,4).copy()
 def run(img,fi=1,**o):
     o={**neutral,**o}
-    for p in man['post']: img=one(img,p['file'],o,fi)
-    return img
-def show(x): return Image.fromarray((np.clip(x[...,:3],0,1)**(1/2.2)*255+.5).astype('u1'))
+    return one(img,LOOK,o,fi)
 def rgba(a): return np.concatenate([a,np.ones(a.shape[:-1]+(1,))],-1).astype('f4')
 # --- tests
 rng=np.random.default_rng(1); x=rng.random((128,128,3))**3*rng.choice([.05,1,8,60],(128,128,1)); x[0,0]=0; T=rgba(x)
@@ -47,30 +48,10 @@ ramp=rgba(np.repeat(np.linspace(0,4,4096)[None,:,None],3,2)); ok=True
 for c in (.5,1.08,1.6): ok&=(np.diff(run(ramp,contrast=c)[0,:,0])>=-1e-4).all()
 ck('grey ramp monotonic at contrast .5/1.08/1.6',ok)
 ok=True
-for k in man['options']:
+for k in opts:
     for v in (k['min'],k['max']): r=run(T,**{**defaults,k['id']:v}); ok&=np.isfinite(r).all() and (r>=0).all()
 ck('finite and >=0 at every slider extreme',ok)
 for lv in (.002,.2,.7):
     s=[run(rgba(np.full((128,128,3),lv)),fi=f,grain=1)[...,0]**(1/2.2) for f in (1,2)]
     print(f'  grain sd at lin {lv}: {s[0].std():.4f}  mean shift {s[0].mean()-lv**(1/2.2):+.4f}  frame corr {np.corrcoef(s[0].ravel(),s[1].ravel())[0,1]:+.3f} slid corr {np.corrcoef(s[0][1:,1:].ravel(),s[1][:-1,:-1].ravel())[0,1]:+.3f}')
-# --- synthetic scene
-def scene(W=640,H=360):
-    a=np.zeros((H,W,3)); t=np.linspace(0,1,H)[:,None,None]
-    a[:]=(1-t)*np.array([.14,.32,.85])+t*np.array([.65,.8,1.])
-    r=np.random.default_rng(3); s=20; hs=[int(8+2.4*np.sin(i/4.)+1.5*np.sin(i/1.9)) for i in range(W//s)]
-    a[30:70,470:510]=[6,5,3]
-    for i,hh in enumerate(hs):
-        for j in range(hh):
-            y=H-(j+1)*s; col=[.10,.27,.045] if j==hh-1 else [.20,.115,.06] if j>hh-4 else [.17,.17,.17]
-            n=np.kron(r.uniform(.7,1.2,(5,5)),np.ones((4,4)))[...,None]; a[y:y+s,i*s:i*s+s]=np.array(col)*n
-    for i,c in((6,[4,2.2,.6]),(7,[.5,.03,.03]),(8,[.03,.09,.5]),(9,[.75,.55,.05])): 
-        y=H-(hs[i]+1)*s; a[y:y+s,i*s:i*s+s]=c
-    return rgba(a)
-if __name__=='__main__':
-    sc=scene(); W,H=640,360
-    sh=[('Input',sc),('Defaults',run(sc,**defaults)),('Warm +0.5, vibrance 0.5',run(sc,**{**defaults,'temperature':.5,'vibrance':.5})),('Saturation 0',run(sc,**{**defaults,'saturation':0}))]
-    o=Image.new('RGB',(W*2,H*2))
-    for k,(n,i) in enumerate(sh):
-        im=show(i); ImageDraw.Draw(im).text((10,10),n,fill='white',stroke_width=2,stroke_fill='black'); o.paste(im,(k%2*W,k//2*H))
-    os.makedirs(P+'dist',exist_ok=True); o.save(P+'dist/preview.png')
-    sys.exit(bool(bad))
+sys.exit(bool(bad))
