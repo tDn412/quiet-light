@@ -190,7 +190,8 @@ fn light_at(position: vec3<f32>, normal: vec3<f32>, facing: f32, light: vec2<f32
     if frame.dimension != 0 {
         // Vanilla's light, its lamp share remade warm.
         let lamps = smoothstep(0.0, 0.6, level.x);
-        out.around = mix(lightmap, max(lightmap * 0.55, lamp), lamps * 0.75);
+        let plain = lightmap * 1.3;
+        out.around = mix(plain, max(plain * 0.45, lamp), lamps * 0.75);
         return out;
     }
     let open = pow(level.y, 1.25);
