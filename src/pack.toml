@@ -24,6 +24,9 @@ api = "0.2"
 authors = ["tDn412"]
 license = "MIT"
 shared = ["common.wgsl"]
+#if ultra rt
+blocks = true
+#end
 
 [shadow]
 #if lite
@@ -45,6 +48,15 @@ entities_option = "mob_shadows"
 
 [frame]
 fog = "pack"
+#if ultra rt
+jitter = true
+
+[motion]
+#end
+#if rt
+
+[ray_tracing]
+#end
 
 [sky]
 file = "sky.wgsl"
@@ -58,8 +70,16 @@ sun_path_rotation = 25.0
 
 [material]
 file = "material.wgsl"
+#if rt
+files = ["cloud_shape.wgsl", "sky_read.wgsl", "lighting.wgsl", "rays.wgsl", "water.wgsl"]
+#else
 files = ["cloud_shape.wgsl", "sky_read.wgsl", "lighting.wgsl", "water.wgsl"]
+#end
+#if ultra rt
+reads = ["skymap", "clouds", "lamps"]
+#else
 reads = ["skymap", "clouds"]
+#end
 
 [vertex]
 file = "vertex.wgsl"
@@ -67,7 +87,11 @@ file = "vertex.wgsl"
 [entity]
 file = "entity.wgsl"
 files = ["cloud_shape.wgsl", "sky_read.wgsl", "lighting.wgsl", "look.wgsl"]
+#if ultra rt
+reads = ["skymap", "clouds", "lamps"]
+#else
 reads = ["skymap", "clouds"]
+#end
 
 [weather]
 file = "weather.wgsl"
@@ -100,6 +124,20 @@ buffer = 8388672
 element = "u32"
 keep = "world"
 
+#if ultra rt
+[[resource]]
+name = "lamps"
+buffer = 2097152
+element = "u32"
+keep = "world"
+
+[[resource]]
+name = "gathered"
+format = "rgba16float"
+scale = 1
+keep = "view"
+
+#end
 [[before_world]]
 file = "before/sky.wgsl"
 name = "Sky colours"
@@ -118,6 +156,101 @@ dispatch = [1024, 64, 1]
 #end
 workgroup = [8, 8, 1]
 writes = ["clouds"]
+
+#if ultra rt
+[[before_world]]
+file = "before/lamps.wgsl"
+name = "Lamp colours"
+dispatch = [64, 64, 64]
+workgroup = [4, 4, 4]
+writes = ["lamps"]
+
+[[post]]
+file = "post/contact.wgsl"
+name = "Contact darkness"
+output = "contact"
+scale = 0.5
+option = "contact_darkness"
+
+#end
+#if standard ultra rt
+[[post]]
+file = "post/shafts.wgsl"
+name = "Light shafts"
+output = "shafts"
+#if standard
+scale = 0.25
+#else
+scale = 0.5
+#end
+option = "rays"
+reads = ["skymap"]
+
+#end
+#if ultra rt
+[[post]]
+file = "post/compose.wgsl"
+name = "Shade and air"
+
+[[post]]
+file = "post/gather.wgsl"
+name = "Gather frames"
+output = "gathered"
+reads = ["gathered_previous"]
+
+#end
+#if standard ultra rt
+[[post]]
+file = "post/glow_bright.wgsl"
+name = "Glow: pick"
+output = "glow_bright"
+scale = 0.25
+option = "glow"
+#if ultra rt
+reads = ["gathered"]
+#end
+
+[[post]]
+file = "post/glow_x.wgsl"
+name = "Glow: across"
+output = "glow_x"
+scale = 0.25
+option = "glow"
+
+[[post]]
+file = "post/glow_y.wgsl"
+name = "Glow: down"
+output = "glow_y"
+scale = 0.25
+option = "glow"
+
+#end
+#if ultra rt
+[[post]]
+file = "post/wide_x.wgsl"
+name = "Wide glow: across"
+output = "wide_x"
+scale = 0.25
+option = "glow"
+
+[[post]]
+file = "post/wide_y.wgsl"
+name = "Wide glow: down"
+output = "wide_y"
+scale = 0.25
+option = "glow"
+
+#end
+#if standard ultra rt
+[[post]]
+file = "post/finish.wgsl"
+name = "Finish"
+#if standard
+files = ["post/smooth_edges.wgsl"]
+#else
+reads = ["gathered"]
+#end
+#end
 
 [[textures]]
 id = "puffs"
@@ -171,6 +304,65 @@ sprites = [
   "block/sunflower_top",
 ]
 
+#if ultra rt
+# Lamps whose colour before/lamps.wgsl spreads (its `gives` holds the colours).
+
+# torches and flames
+[[materials]]
+id = 10
+sprites = ["block/torch", "block/lantern", "block/campfire_fire", "block/campfire_log_lit", "block/fire_0", "block/fire_1", "block/jack_o_lantern", "block/*candle_lit", "block/furnace_front_on", "block/smoker_front_on", "block/blast_furnace_front_on", "block/magma"]
+
+# soul fire
+[[materials]]
+id = 11
+sprites = ["block/soul_torch", "block/soul_lantern", "block/soul_fire_0", "block/soul_fire_1", "block/soul_campfire_fire", "block/soul_campfire_log_lit"]
+
+# copper torches and lanterns
+[[materials]]
+id = 12
+sprites = ["block/copper_torch", "block/copper_lantern", "block/exposed_copper_lantern", "block/weathered_copper_lantern", "block/oxidized_copper_lantern"]
+
+# redstone
+[[materials]]
+id = 13
+sprites = ["block/redstone_torch"]
+
+# golden lamps
+[[materials]]
+id = 14
+sprites = ["block/glowstone", "block/shroomlight", "block/redstone_lamp_on", "block/ochre_froglight_*", "block/*copper_bulb_lit*", "block/cave_vines_lit", "block/cave_vines_plant_lit"]
+
+# sea light
+[[materials]]
+id = 15
+sprites = ["block/sea_lantern", "block/beacon", "block/conduit", "block/sea_pickle"]
+
+# green light
+[[materials]]
+id = 16
+sprites = ["block/verdant_froglight_*", "block/glow_lichen"]
+
+# pink froglight
+[[materials]]
+id = 17
+sprites = ["block/pearlescent_froglight_*"]
+
+# portals and amethyst
+[[materials]]
+id = 18
+sprites = ["block/nether_portal", "block/crying_obsidian", "block/respawn_anchor_side*", "block/amethyst_cluster", "block/*_amethyst_bud"]
+
+# end rods
+[[materials]]
+id = 19
+sprites = ["block/end_rod"]
+
+# sculk
+[[materials]]
+id = 20
+sprites = ["block/sculk_catalyst_side*", "block/sculk_sensor_tendril_active"]
+
+#end
 # The colour each lamp throws on what is around it. Horizon gives a lamp the first entry that names it.
 
 # torches and flames
@@ -236,7 +428,11 @@ blocks = ["sculk_*", "calibrated_sculk_sensor"]
 [[pages]]
 id = "main"
 name = "Quiet Light"
+#if lite
 items = ["page:light", "page:sky", "page:water", "page:colour"]
+#else
+items = ["page:light", "page:sky", "page:water", "page:effects", "page:colour"]
+#end
 
 [[pages]]
 id = "light"
@@ -262,6 +458,17 @@ items = ["water_waves", "water_clarity"]
 items = ["water_waves", "water_clarity", "reflections"]
 #end
 
+#if standard ultra rt
+[[pages]]
+id = "effects"
+name = "Effects"
+#if standard
+items = ["rays", "glow", "smooth_edges"]
+#else
+items = ["rays", "mist", "glow", "contact_darkness", "sharpness"]
+#end
+
+#end
 [[pages]]
 id = "colour"
 name = "Colour"
@@ -367,7 +574,11 @@ step = 0.05
 [[options]]
 id = "light_colour"
 name = "Coloured light"
+#if ultra rt
+description = "How much of its own colour each lamp throws: blue soul fire, red redstone. 0 is one warm light for all."
+#else
 description = "How much of its own colour a light in your hand throws: blue soul fire, red redstone. 0 is one warm light for all."
+#end
 type = "float"
 default = 0.8
 min = 0.0
@@ -489,6 +700,69 @@ default = true
 
 #end
 
+#if standard ultra rt
+[[options]]
+id = "rays"
+name = "Light shafts"
+description = "Sunbeams between trees and through windows."
+type = "float"
+default = 0.5
+min = 0.0
+max = 1.5
+step = 0.05
+
+[[options]]
+id = "glow"
+name = "Glow"
+description = "A soft shine around lamps, lava and the sun."
+type = "float"
+default = 0.4
+min = 0.0
+max = 1.5
+step = 0.05
+
+#end
+#if standard
+[[options]]
+id = "smooth_edges"
+name = "Smooth edges"
+description = "Softens the stair steps on outlines."
+type = "bool"
+default = true
+
+#end
+#if ultra rt
+[[options]]
+id = "contact_darkness"
+name = "Contact darkness"
+description = "Darkens corners and the ground around what stands on it."
+type = "float"
+default = 0.8
+min = 0.0
+max = 1.5
+step = 0.05
+
+[[options]]
+id = "mist"
+name = "Mist"
+description = "Morning and evening mist over low ground, lit by the sun."
+type = "float"
+default = 1.0
+min = 0.0
+max = 3.0
+step = 0.1
+
+[[options]]
+id = "sharpness"
+name = "Sharpness"
+description = "Sharpens the finished picture."
+type = "float"
+default = 0.4
+min = 0.0
+max = 1.0
+step = 0.05
+
+#end
 [[options]]
 id = "exposure"
 name = "Exposure"

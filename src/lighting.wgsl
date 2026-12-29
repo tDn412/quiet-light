@@ -8,10 +8,61 @@ override light_colour: f32 = 0.8;
 override lamp_light: f32 = 1.0;
 override cloud_shadows: bool = true;
 
+//#if ultra rt
+// Set by each stage before it asks for light.
+var<private> grain: f32 = 0.5;     // a number of this pixel and this frame, 0..1
+//#end
+//#if rt
+var<private> sun_seen: f32 = -1.0; // what a ray to the sun found, or -1 where none was sent
+//#end
+
+//#if ultra rt
+// Point `i` of `n` spread evenly over a disc of radius 1, turned by `grain`.
+fn disc(i: i32, n: i32) -> vec2<f32> {
+    let a = f32(i) * 2.399963 + grain * 2.0 * PI;
+    return vec2<f32>(cos(a), sin(a)) * sqrt((f32(i) + 0.5) / f32(n));
+}
+
+// A shadow whose edge widens with the distance to what casts it, as the sun's does. `p`: the place in the map;
+// `texels`: how many texels a block covers there; `slope`: how fast the surface runs away from the light.
+fn soft_shadow(p: vec3<f32>, texels: f32, slope: f32) -> f32 {
+    let size = frame.shadow_resolution;
+    let deep = 2.0 * frame.shadow_distance + 740.0; // blocks from one end of the map's depth to the other
+    let search = clamp(0.9 * shadow_softness * texels, 1.5, 24.0) / size;
+    var sum = 0.0;
+    var found = 0.0;
+    for (var i = 0; i < 7; i++) {
+        let q = p.xy + disc(i, 7) * search * f32(min(i, 1));
+        let z = textureLoad(shadow_map, clamp(vec2<i32>(q * size), vec2<i32>(0), vec2<i32>(i32(size) - 1)), 0);
+        if z < p.z - 0.0002 - 0.9 * slope / deep * f32(min(i, 1)) {
+            sum += z;
+            found += 1.0;
+        }
+    }
+    if found == 0.0 {
+        return 1.0;
+    }
+    let gap = (p.z - sum / found) * deep;
+    let wide = clamp(gap * 0.035 * shadow_softness, 0.0, 0.9 * shadow_softness); // blocks
+    let r = max(wide * texels, 0.9);
+    let z = p.z - 0.0002 - r / max(texels, 1e-3) * slope / deep;
+    var lit = 0.0;
+    for (var i = 0; i < 8; i++) {
+        lit += textureSampleCompareLevel(shadow_map, shadow_sampler, p.xy + disc(i, 8) * r / size, z);
+    }
+    return lit * 0.125;
+}
+//#end
+
 // How much of the beam reaches a point, 0..1.
 fn beam_visibility(position: vec3<f32>, normal: vec3<f32>, open: f32) -> f32 {
     // Past the shadow map's reach: what stands in full sky light stands in the sun.
     let guess = smoothstep(0.86, 0.97, open);
+//#if rt
+    if sun_seen >= 0.0 && shadows {
+        return sun_seen;
+    }
+//#end
     if !shadows || frame.has_shadow == 0u {
         return guess;
     }
@@ -45,6 +96,11 @@ fn beam_visibility(position: vec3<f32>, normal: vec3<f32>, open: f32) -> f32 {
             + textureSampleCompareLevel(shadow_map, shadow_sampler, p.xy + vec2<f32>(r, r), z));
     }
 //#end
+//#if ultra rt
+    let c = dot(normal, frame.light_direction);
+    let slope = min(sqrt(max(1.0 - c * c, 0.0)) / max(c, 0.05), 4.0);
+    let lit = soft_shadow(p, 1.0 / max(frame.shadow_center_texel * pow(grow, 1.5), 1e-4), slope);
+//#end
     return mix(lit, guess, smoothstep(0.75, 0.95, away));
 }
 
@@ -65,8 +121,42 @@ fn cloud_shade(position: vec3<f32>) -> f32 {
 
 // The colour of lamplight at a point: warm, or that of a light in a hand (its `[[lights]]` colour). Only the hue
 // changes: how bright a lamp is and where walls stop it stay vanilla's.
-fn lamp_color(held: vec3<f32>) -> vec3<f32> {
+//#if ultra rt
+fn lamp_cell(w: vec3<i32>) -> vec3<f32> {
+    let c = vec3<u32>(w & vec3<i32>(63));
+    let v = lamps[select(262144u, 0u, (frame.frame_index & 1u) == 1u) + c.x + c.y * 64u + c.z * 4096u];
+    return vec3<f32>(f32(v & 1023u), f32((v >> 10u) & 1023u), f32((v >> 20u) & 1023u)) / 1023.0;
+}
+// The colour the lamps around a point throw on it (before/lamps.wgsl), and in w how sure that is.
+fn lamp_hue(position: vec3<f32>) -> vec4<f32> {
+    if any(abs(position) > vec3<f32>(30.0)) {
+        return vec4<f32>(0.0);
+    }
+    let q = position + frame.camera_fraction - vec3<f32>(0.5);
+    let lo = floor(q);
+    let f = q - lo;
+    let w = frame.camera_block + vec3<i32>(lo);
+    var c = vec3<f32>(0.0);
+    for (var i = 0; i < 8; i++) {
+        let o = vec3<i32>(i & 1, (i >> 1u) & 1, i >> 2u);
+        let part = select(vec3<f32>(1.0) - f, f, o == vec3<i32>(1));
+        c += lamp_cell(w + o) * (part.x * part.y * part.z);
+    }
+    let edge = max(abs(position.x), max(abs(position.y), abs(position.z)));
+    return vec4<f32>(c, smoothstep(0.004, 0.06, max(c.r, max(c.g, c.b))) * (1.0 - smoothstep(22.0, 30.0, edge)));
+}
+//#end
+
+fn lamp_color(held: vec3<f32>, position: vec3<f32>) -> vec3<f32> {
+//#if ultra rt
+    var warm = vec3<f32>(1.36, 0.94, 0.52);
+    if light_colour > 0.0 {
+        let near = lamp_hue(position);
+        warm = mix(warm, min(near.rgb / max(luma(near.rgb), 1e-4), vec3<f32>(2.2)), near.w * light_colour);
+    }
+//#else
     let warm = vec3<f32>(1.36, 0.94, 0.52);
+//#end
     let strong = max(held.r, max(held.g, held.b));
     if light_colour <= 0.0 || strong <= 0.0 {
         return warm;
@@ -93,7 +183,10 @@ struct Lit {
 fn light_at(position: vec3<f32>, normal: vec3<f32>, facing: f32, light: vec2<f32>, held: vec3<f32>, lightmap: vec3<f32>) -> Lit {
     var out: Lit;
     let level = light_curve(light);
-    let lamp = lamp_color(held) * (pow(level.x, 1.35) * 1.15 * lamp_light);
+    var lamp = vec3<f32>(0.0);
+    if level.x > 0.0 {
+        lamp = lamp_color(held, position + normal * 0.5) * (pow(level.x, 1.35) * 1.15 * lamp_light);
+    }
     if frame.dimension != 0 {
         // Vanilla's light, its lamp share remade warm.
         let lamps = smoothstep(0.0, 0.6, level.x);

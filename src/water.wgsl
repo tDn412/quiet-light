@@ -28,6 +28,60 @@ fn view_distance(depth: f32) -> f32 {
 }
 //#end
 
+//#if ultra rt
+// Follows a mirrored ray over the picture: rgb what it meets, a how sure that is.
+fn screen_mirror(position: vec3<f32>, way: vec3<f32>) -> vec4<f32> {
+    let size = vec2<f32>(textureDimensions(opaque_depth));
+    let start = (frame.view * vec4<f32>(position, 0.0)).xyz;
+    let dir = (frame.view * vec4<f32>(way, 0.0)).xyz;
+    if dir.z > 0.5 {
+        return vec4<f32>(0.0); // back at the camera: nothing there is in the picture
+    }
+    var step = 0.35 + 0.03 * length(position);
+    var t = step * (0.4 + grain);
+    var before = 0.0;
+    for (var i = 0; i < 20; i++) {
+        let p = start + dir * t;
+        let clip = frame.projection * vec4<f32>(p, 1.0);
+        if clip.w <= 0.05 {
+            break;
+        }
+        let uv = clip.xy / clip.w * vec2<f32>(0.5, -0.5) + vec2<f32>(0.5);
+        if any(uv <= vec2<f32>(0.0)) || any(uv >= vec2<f32>(1.0)) {
+            break;
+        }
+        let there = view_distance(textureLoad(opaque_depth, vec2<i32>(uv * size), 0));
+        let past = -p.z - there;
+        if past > 0.0 {
+            if past < step * 1.6 + 0.4 {
+                // Halve the way back to where the ray went in.
+                var lo = before;
+                var hi = t;
+                var hit = uv;
+                for (var k = 0; k < 4; k++) {
+                    let mid = 0.5 * (lo + hi);
+                    let q = start + dir * mid;
+                    let c = frame.projection * vec4<f32>(q, 1.0);
+                    let at = c.xy / c.w * vec2<f32>(0.5, -0.5) + vec2<f32>(0.5);
+                    if -q.z > view_distance(textureLoad(opaque_depth, vec2<i32>(at * size), 0)) {
+                        hi = mid;
+                        hit = at;
+                    } else {
+                        lo = mid;
+                    }
+                }
+                let rim = min(min(hit.x, 1.0 - hit.x) * 8.0, min(hit.y, 1.0 - hit.y) * 8.0);
+                return vec4<f32>(textureLoad(opaque_color, vec2<i32>(hit * size), 0).rgb, sat1(rim) * sat1((0.5 - dir.z) * 4.0));
+            }
+        }
+        before = t;
+        step *= 1.22;
+        t += step;
+    }
+    return vec4<f32>(0.0);
+}
+//#end
+
 // The light the waves gather on the ground below, about 1 on average.
 fn caustics(p: vec2<f32>) -> f32 {
     let t = frame.time;
@@ -110,6 +164,25 @@ fn water(input: MaterialInput) -> vec4<f32> {
         let tone = mix(vec3<f32>(luma(sky_light()) * 1.2 + 0.03), beam_color() * 0.55 + sky_light(), 0.5);
         shown = mix(shown, min(seen.rgb * tone / max(luma(frame.sky_color) * 1.6 + 0.25, 0.25), vec3<f32>(4.0)), solid);
         amount = mix(amount, fresnel, solid);
+    }
+//#end
+//#if ultra rt
+    if reflections {
+        var met = vec4<f32>(0.0);
+//#if rt
+        if frame.has_ray_tracing == 1u {
+            met = trace_mirror(input.position, r);
+            if met.a == 0.0 && input.light.y > 0.5 {
+                shown = sky_and_clouds(r);
+            }
+        } else {
+            met = screen_mirror(input.position, r);
+        }
+//#else
+        met = screen_mirror(input.position, r);
+//#end
+        shown = mix(shown, met.rgb, met.a);
+        amount = mix(amount, fresnel, met.a);
     }
 //#end
     var color = mix(body, shown, amount);

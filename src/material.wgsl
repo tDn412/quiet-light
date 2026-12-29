@@ -26,7 +26,26 @@ fn soak(input: MaterialInput, dry: vec3<f32>) -> vec3<f32> {
     return mix(dry * (1.0 - 0.28 * rain - 0.22 * puddle), shown, share * (0.10 * rain + 0.75 * puddle) + 0.05 * puddle);
 }
 
+//#if ultra rt
+fn pixel_grain(screen: vec2<f32>) -> f32 {
+    let p = floor(screen * frame.resolution) + vec2<f32>(5.588238 * f32(frame.frame_index & 31u));
+    return fract(52.9829189 * fract(dot(p, vec2<f32>(0.06711056, 0.00583715))));
+}
+//#end
+
 fn material(input: MaterialInput) -> Surface {
+//#if ultra rt
+    grain = pixel_grain(input.screen);
+//#end
+//#if rt
+    let up = max(abs(input.normal.x), max(abs(input.normal.y), abs(input.normal.z))) < 0.9;
+    let face = select(input.normal, vec3<f32>(0.0, 1.0, 0.0), up);
+    let soft = up || (input.tags & LEAF_TAG) != 0u;
+    if frame.has_ray_tracing == 1u && frame.dimension == 0 && input.light.y > 0.02 && (soft || dot(face, frame.light_direction) > 0.0)
+        && length(input.position) < min(frame.ray_distance, 128.0) && beam_color().g > 0.0005 {
+        sun_seen = trace_sun(input.position, face, select(0.0, 0.06, soft));
+    }
+//#end
     if input.fluid == 1u && water_waves > 0.0 && input.normal.y > 0.7 && frame.eye_in == 0u {
         let w = water(input);
         return Surface(vec4<f32>(fogged(w.rgb, input.position, input.light.y), w.a));
