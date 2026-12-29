@@ -138,7 +138,8 @@ fn water(input: MaterialInput) -> vec4<f32> {
     var below = textureLoad(opaque_color, spot, 0).rgb;
     let floor_at = input.position + view * thick;
     if thick < 24.0 && l.beam.g > 0.01 {
-        let p = floor_at.xz + vec2<f32>(vec2<i32>(frame.camera_block.x, frame.camera_block.z) & vec2<i32>(4095)) + frame.camera_fraction.xz;
+        // The height leans in, or a wall under water would show stripes.
+        let p = floor_at.xz + (floor_at.y + frame.camera_position.y) * vec2<f32>(0.62, 0.47) + vec2<f32>(vec2<i32>(frame.camera_block.x, frame.camera_block.z) & vec2<i32>(4095)) + frame.camera_fraction.xz;
         below *= mix(1.0, caustics(p), smoothstep(0.05, 0.8, thick) * exp(-thick * 0.12) * sat1(l.beam.g * 0.8));
     }
     body = below * clear + deep * (vec3<f32>(1.0) - exp(-thick * vec3<f32>(0.20, 0.13, 0.10)));

@@ -67,6 +67,9 @@ fn moon_light(d: vec3<f32>, m: vec3<f32>) -> vec4<f32> {
 }
 
 fn sky(input: SkyInput) -> vec4<f32> {
+    if frame.dimension == 0 && frame.eye_in == 1u {
+        return vec4<f32>(murk(), input.color.a);
+    }
     if frame.dimension != 0 || frame.eye_in != 0u {
         return input.color;
     }
