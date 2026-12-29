@@ -22,11 +22,11 @@ under half a millisecond as none.
 | Pack | GPU time per frame |
 | --- | --- |
 | none | 3.8 ms |
-| Lite | 9.4 ms |
-| 0.8.0 (the version before, its coloured lamps pack) | 12.2 ms |
-| Quiet Light | 14.2 ms |
-| Ultra | 25.9 ms |
-| RT, rays on | 35.7 ms |
+| Lite | 9.4 to 9.7 ms |
+| 0.8.0 (the version before, its coloured lamps pack) | 12.2 and 12.3 ms; 17.7 ms in a third run, not explained |
+| Quiet Light | 14.1 to 14.4 ms |
+| Ultra | 25.8 and 25.9 ms |
+| RT, rays on | 34.9 and 35.7 ms |
 
 - Quiet Light costs about 2 ms more than 0.8.0 on this laptop. No single part stands out: cloud shadows, puddles, fog in the sky's
   colour and wind took between 0.2 and 0.6 ms each when left out one at a time.
