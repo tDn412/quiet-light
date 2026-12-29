@@ -199,8 +199,8 @@ fn light_at(position: vec3<f32>, normal: vec3<f32>, facing: f32, light: vec2<f32
     let least = mix(0.004, 0.028, frame.brightness) * vec3<f32>(0.80, 0.90, 1.12);
     out.around = sky_light() * open + lamp + least;
 
+    let beam = beam_color();
     if facing > 0.0 && light.y > 0.02 {
-        let beam = beam_color();
         if beam.g > 0.0005 {
             var lit = facing * smoothstep(0.0, 0.25, light.y);
             lit *= beam_visibility(position, normal, light.y);
@@ -213,7 +213,7 @@ fn light_at(position: vec3<f32>, normal: vec3<f32>, facing: f32, light: vec2<f32
         }
     }
     // Light thrown up from sunlit ground, on what stands in the open.
-    out.around += beam_color() * (0.085 * open) * vec3<f32>(1.0, 0.95, 0.80);
+    out.around += beam * (0.085 * open) * vec3<f32>(1.0, 0.95, 0.80);
 
     if frame.night_vision > 0.0 {
         out.around = max(out.around, vec3<f32>(0.62, 0.66, 0.72) * frame.night_vision);
