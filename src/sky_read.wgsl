@@ -90,7 +90,7 @@ fn fogged(color: vec3<f32>, position: vec3<f32>, open: f32) -> vec3<f32> {
     }
     let away = length(position);
     // Air between here and there, thicker in rain; the far edge of the world fades into it wholly.
-    let air = 1.0 - exp(-away * (0.0009 + 0.0035 * frame.rain) * haze);
+    let air = 1.0 - exp(-away * (0.0008 + 0.0022 * frame.rain) * haze);
     let total = 1.0 - (1.0 - amount * amount) * (1.0 - air);
     if total < 0.002 {
         return color;

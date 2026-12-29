@@ -21,11 +21,13 @@ fn atmosphere(d: vec3<f32>, sun: vec3<f32>) -> vec3<f32> {
     let g = 0.80258;
     let round = 1.0 + cosine * cosine;
     let toward = 0.01847 * round / pow(1.0 + g * g - 2.0 * g * cosine, 1.5);
-    var gap = view - light;
-    gap = select(gap, 0.001, abs(gap) < 0.001);
     let a = exp(-EXTINCTION * light);
     let b = exp(-EXTINCTION * view);
-    let once = (RAYLEIGH * 0.0596831 * round + vec3<f32>(HAZE * toward)) / EXTINCTION * view * (a - b) / gap;
+    // Where view and light cross as much air the quotient is 0/0: its limit there.
+    let gap = view - light;
+    let near = abs(gap) < 0.02;
+    let between = select((a - b) / select(gap, 1.0, near), EXTINCTION * sqrt(a * b), near);
+    let once = (RAYLEIGH * 0.0596831 * round + vec3<f32>(HAZE * toward)) / EXTINCTION * view * between;
     let rest = (RAYLEIGH + vec3<f32>(HAZE)) / EXTINCTION * (vec3<f32>(1.0) - b) * (0.0563 * s + 0.00306) * vec3<f32>(1.0, 1.0, 1.127);
     // Below the horizon the light goes on rising from under the edge for a while.
     return 20.0 * (once + rest) * exp(min(sun.y, 0.0) * 20.0);
@@ -44,6 +46,8 @@ fn day_sky(d: vec3<f32>) -> vec3<f32> {
     // Rolls the brightest part off, so that the horizon keeps its colour.
     let peak = max(c.r, max(c.g, c.b));
     c *= 0.62 / (1.0 + 0.30 * peak);
+    // Air near the ground looks blue by day, not grey.
+    c *= mix(vec3<f32>(1.0), vec3<f32>(0.80, 0.95, 1.10), (1.0 - deep) * (1.0 - low));
     // The pink belt that stands opposite a sun near the horizon.
     let away = 0.5 - 0.5 * dot(normalize(d.xz + vec2<f32>(1e-4)), normalize(sun.xz + vec2<f32>(1e-4)));
     let belt = exp(-pow((d.y - 0.16) / 0.12, 2.0)) * away * exp(-pow((sun.y - 0.0) / 0.11, 2.0));
@@ -54,29 +58,29 @@ fn night_sky(d: vec3<f32>) -> vec3<f32> {
     let night = 1.0 - smoothstep(-0.22, 0.02, frame.sun_direction.y);
     let low = exp(-max(d.y, 0.0) * 3.5);
     let toward = pow(max(dot(d, frame.moon_direction), 0.0), 8.0);
-    return (mix(vec3<f32>(0.0045, 0.0085, 0.024), vec3<f32>(0.014, 0.026, 0.056), low) + vec3<f32>(0.006, 0.010, 0.019) * toward) * night;
+    return (mix(vec3<f32>(0.0055, 0.0110, 0.031), vec3<f32>(0.018, 0.034, 0.072), low) + vec3<f32>(0.006, 0.010, 0.019) * toward) * night;
 }
 
 fn whole_sky(d: vec3<f32>) -> vec3<f32> {
     let c = day_sky(d) + night_sky(d);
     let grey = luma(c) * vec3<f32>(0.90, 0.98, 1.10) * mix(0.85, 0.62, smoothstep(0.0, 0.6, d.y));
-    return mix(c, grey * (1.0 - 0.55 * frame.thunder), frame.rain * 0.95);
+    return mix(c, grey * 1.25 * (1.0 - 0.55 * frame.thunder), frame.rain * 0.95);
 }
 
 // Light from the whole sky on a level surface.
 fn sky_light() -> vec3<f32> {
     let s = max(frame.sun_direction.y, 0.0);
-    var day = (pow(s, 0.55) * vec3<f32>(0.22, 0.46, 1.0) + vec3<f32>(0.060, 0.050, 0.080)) * exp(min(frame.sun_direction.y, 0.0) * 14.0);
+    var day = (pow(s, 0.55) * vec3<f32>(0.22, 0.46, 1.0) + vec3<f32>(0.095, 0.084, 0.120)) * exp(min(frame.sun_direction.y, 0.0) * 14.0);
     day = mix(vec3<f32>(luma(day)), day, 0.55);
-    let night = vec3<f32>(0.019, 0.029, 0.056) * (1.0 - smoothstep(-0.25, 0.05, frame.sun_direction.y));
-    let c = day * 0.92 + night;
-    return mix(c, luma(c) * vec3<f32>(1.02, 1.10, 1.20), frame.rain * 0.9) * (1.0 - 0.35 * frame.thunder);
+    let night = vec3<f32>(0.064, 0.094, 0.160) * (1.0 - smoothstep(-0.25, 0.05, frame.sun_direction.y));
+    let c = day * 1.35 + night;
+    return mix(c, luma(c) * vec3<f32>(1.85, 1.97, 2.10), frame.rain * 0.9) * (1.0 - 0.35 * frame.thunder);
 }
 
 fn beam_light() -> vec3<f32> {
     // Both lights fade while the sun and the moon change places at the horizon.
     let up = smoothstep(0.0, 0.13, frame.light_direction.y);
-    var c = vec3<f32>(0.085, 0.130, 0.235);
+    var c = vec3<f32>(0.150, 0.225, 0.380);
     if frame.sun_direction.y > 0.0 {
         let t = sunlight_through_air(frame.sun_direction.y);
         c = pow(t, vec3<f32>(0.80)) * vec3<f32>(1.90, 1.74, 1.52);

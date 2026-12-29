@@ -6,7 +6,7 @@
 // whether it is whole.
 //#if lite
 const SIDE: u32 = 512u;
-const STEPS: i32 = 18;
+const STEPS: i32 = 24;
 //#end
 //#if standard
 const SIDE: u32 = 1024u;
@@ -60,7 +60,7 @@ fn cloud_texel(at: vec2<u32>, eye: vec3<f32>) -> u32 {
         let h = (p.y - CLOUD_BASE) / CLOUD_THICK;
         let hidden = clear * (1.0 - exp(-thick * stride * 0.075));
         sun += hidden * lit;
-        air += hidden * (0.50 + 0.50 * sat1(h * 1.4));
+        air += hidden * (0.64 + 0.36 * sat1(h * 1.4));
         clear -= hidden;
         if clear < 0.02 {
             clear = 0.0;
@@ -68,10 +68,10 @@ fn cloud_texel(at: vec2<u32>, eye: vec3<f32>) -> u32 {
         }
     }
     let whole = 1.0 - clear;
-    if whole < 0.004 {
+    if whole < 0.03 {
         return 0u;
     }
-    return pack4x8unorm(vec4<f32>(whole, sun / whole, air / whole, sat1(first / 5200.0)));
+    return pack4x8unorm(vec4<f32>(smoothstep(0.03, 0.5, whole) * whole, sun / whole, air / whole, sat1(first / 5200.0)));
 }
 
 fn compute(input: ComputeInput) {

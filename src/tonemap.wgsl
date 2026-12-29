@@ -1,5 +1,5 @@
 // The last step in every edition: the look, a vignette, and a grain too fine to see that hides colour bands.
-override vignette: f32 = 0.20;
+override vignette: f32 = 0.0;
 
 fn tonemap(input: TonemapInput) -> vec3<f32> {
     var c = input.color;

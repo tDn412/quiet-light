@@ -100,7 +100,7 @@ fn light_at(position: vec3<f32>, normal: vec3<f32>, facing: f32, light: vec2<f32
         out.around = mix(lightmap, max(lightmap * 0.55, lamp), lamps * 0.75);
         return out;
     }
-    let open = pow(level.y, 1.5);
+    let open = pow(level.y, 1.25);
     // What is always there, so that a dark cave is dark and not black.
     let least = mix(0.004, 0.028, frame.brightness) * vec3<f32>(0.80, 0.90, 1.12);
     out.around = sky_light() * open + lamp + least;
@@ -119,7 +119,7 @@ fn light_at(position: vec3<f32>, normal: vec3<f32>, facing: f32, light: vec2<f32
         }
     }
     // Light thrown up from sunlit ground, on what stands in the open.
-    out.around += beam_color() * (0.055 * open) * vec3<f32>(1.0, 0.95, 0.80);
+    out.around += beam_color() * (0.085 * open) * vec3<f32>(1.0, 0.95, 0.80);
 
     if frame.night_vision > 0.0 {
         out.around = max(out.around, vec3<f32>(0.62, 0.66, 0.72) * frame.night_vision);
@@ -139,6 +139,6 @@ fn shine(base: vec3<f32>, normal: vec3<f32>, l: Lit) -> vec3<f32> {
     let bare = base / shade;
     let plain = select(bare, base, max(bare.r, max(bare.g, bare.b)) > 1.02);
     // The sky lights a wall more evenly than vanilla's shade says.
-    let soft = mix(base, plain, 0.16);
+    let soft = mix(base, plain, 0.42);
     return plain * l.beam + soft * l.around;
 }

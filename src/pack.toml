@@ -544,10 +544,10 @@ id = "vignette"
 name = "Vignette"
 description = "How much the corners darken. 0 turns it off."
 type = "float"
-default = 0.2
+default = 0.0
 min = 0.0
 max = 1.0
-step = 0.05
+step = 0.02
 
 [budget]
 #if lite

@@ -17,7 +17,7 @@ fn wave_slope(p: vec2<f32>, away: f32) -> vec2<f32> {
     let near = 1.0 / (1.0 + far * 0.0016);
     let a = textureSampleLevel(land, land_sampler, p / 38.0 + vec2<f32>(t * 0.0113, t * 0.0071), 0.0).ba;
     let b = textureSampleLevel(land, land_sampler, p.yx / 23.0 + vec2<f32>(-t * 0.0148, t * 0.0093), 0.0).ba;
-    s += (a - vec2<f32>(0.5)) * 0.24 * near + (b.yx - vec2<f32>(0.5)) * 0.20 * near;
+    s += (a - vec2<f32>(0.5)) * 0.17 * near + (b.yx - vec2<f32>(0.5)) * 0.15 * near;
     return s * water_waves;
 }
 
@@ -56,8 +56,8 @@ fn water(input: MaterialInput) -> vec4<f32> {
 //#if lite
     // Nothing is known of what lies below: the engine blends it, seen more from above than along the water.
     let steep = sat1(-view.y);
-    body = hue * vec3<f32>(0.20, 0.30, 0.36) * light;
-    var cover = mix(0.86, 0.52 / max(water_clarity, 0.3), steep);
+    body = hue * vec3<f32>(0.16, 0.34, 0.40) * light;
+    var cover = mix(0.86, 0.66 / max(water_clarity, 0.3), steep);
     cover = clamp(cover, 0.3, 0.95);
 //#else
     var cover = 1.0;
