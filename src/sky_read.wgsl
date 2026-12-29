@@ -3,7 +3,11 @@
 //#if lite
 const CLOUD_SIDE: u32 = 512u;
 //#else
+//#if super
+const CLOUD_SIDE: u32 = 2048u;
+//#else
 const CLOUD_SIDE: u32 = 1024u;
+//#end
 //#end
 
 override clouds_on: u32 = 1u; // Off, Quiet Light's, Minecraft's

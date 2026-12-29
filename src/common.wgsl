@@ -81,3 +81,12 @@ fn cloud_camera() -> vec3<f32> {
 
 // How far the sun's path leans from straight overhead, in degrees: `sun_path_rotation` in pack.toml.
 const SUN_TILT: f32 = 25.0;
+
+// The share of vanilla's light a face keeps for the way it faces, in linear light.
+fn face_shade(n: vec3<f32>) -> f32 {
+    let m = abs(n);
+    if m.y >= m.x && m.y >= m.z {
+        return select(0.2176, 1.0, n.y > 0.0);
+    }
+    return select(0.3250, 0.6121, m.z > m.x);
+}

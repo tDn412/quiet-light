@@ -15,6 +15,10 @@ var<private> grain: f32 = 0.5;     // a number of this pixel and this frame, 0..
 //#if rt
 var<private> sun_seen: f32 = -1.0; // what a ray to the sun found, or -1 where none was sent
 //#end
+//#if super
+override bounce_light: f32 = 1.0;
+var<private> lamps_seen: vec4<f32> = vec4<f32>(0.0); // lamplight found by rays (rays.wgsl), and how far to trust it
+//#end
 
 //#if ultra rt
 // Point `i` of `n` spread evenly over a disc of radius 1, turned by `grain`.
@@ -165,15 +169,6 @@ fn lamp_color(held: vec3<f32>, position: vec3<f32>) -> vec3<f32> {
     return mix(warm, hue, smoothstep(0.0, 0.15, strong) * light_colour);
 }
 
-// The share of vanilla's light a face keeps for the way it faces, in linear light.
-fn face_shade(n: vec3<f32>) -> f32 {
-    let m = abs(n);
-    if m.y >= m.x && m.y >= m.z {
-        return select(0.2176, 1.0, n.y > 0.0);
-    }
-    return select(0.3250, 0.6121, m.z > m.x);
-}
-
 struct Lit {
     beam: vec3<f32>,   // the sun's or the moon's share, on the colour without face shade
     around: vec3<f32>, // all the rest, on the colour with it
@@ -186,12 +181,22 @@ fn light_at(position: vec3<f32>, normal: vec3<f32>, facing: f32, light: vec2<f32
     var lamp = vec3<f32>(0.0);
     if level.x > 0.0 {
         lamp = lamp_color(held, position + normal * 0.5) * (pow(level.x, 1.35) * 1.15 * lamp_light);
+//#if super
+        // A little of vanilla's light stays in a lamp's shadow, so that no corner a player lit goes black.
+        lamp = mix(lamp, lamps_seen.rgb * lamp_light + lamp * 0.14, lamps_seen.a);
+//#end
     }
+//#if super
+    let back = bounced(position, normal) * bounce_light;
+//#end
     if frame.dimension != 0 {
         // Vanilla's light, its lamp share remade warm.
         let lamps = smoothstep(0.0, 0.6, level.x);
         let plain = lightmap * 1.3;
         out.around = mix(plain, max(plain * 0.45, lamp), lamps * 0.75);
+//#if super
+        out.around += back;
+//#end
         return out;
     }
     let open = pow(level.y, 1.25);
@@ -213,7 +218,13 @@ fn light_at(position: vec3<f32>, normal: vec3<f32>, facing: f32, light: vec2<f32
         }
     }
     // Light thrown up from sunlit ground, on what stands in the open.
+//#if super
+    let far = abs(position);
+    let near = (1.0 - smoothstep(48.0, 61.0, max(far.x, far.z))) * (1.0 - smoothstep(22.0, 29.0, far.y)) * f32(frame.has_ray_tracing);
+    out.around += back + beam * (0.085 * open * (1.0 - near)) * vec3<f32>(1.0, 0.95, 0.80);
+//#else
     out.around += beam * (0.085 * open) * vec3<f32>(1.0, 0.95, 0.80);
+//#end
 
     if frame.night_vision > 0.0 {
         out.around = max(out.around, vec3<f32>(0.62, 0.66, 0.72) * frame.night_vision);

@@ -13,8 +13,13 @@ const SIDE: u32 = 1024u;
 const STEPS: i32 = 24;
 //#end
 //#if ultra rt
+//#if super
+const SIDE: u32 = 2048u;
+const STEPS: i32 = 64;
+//#else
 const SIDE: u32 = 1024u;
 const STEPS: i32 = 40;
+//#end
 //#end
 
 fn cloud_texel(at: vec2<u32>, eye: vec3<f32>) -> u32 {

@@ -158,6 +158,8 @@ fn water(input: MaterialInput) -> vec4<f32> {
     if frame.dimension == 0 {
         shown = sky_and_clouds(r);
     }
+//#if super
+//#else
 //#if standard ultra rt
     if reflections && frame.has_reflection == 1u {
         // The mirror is one level plane, right only for water at its height.
@@ -171,6 +173,7 @@ fn water(input: MaterialInput) -> vec4<f32> {
         shown = mix(shown, min(seen.rgb * tone / max(luma(frame.sky_color) * 1.6 + 0.25, 0.25), vec3<f32>(4.0)), solid);
         amount = mix(amount, fresnel, solid);
     }
+//#end
 //#end
 //#if ultra rt
     if reflections {

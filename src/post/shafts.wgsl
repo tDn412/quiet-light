@@ -2,7 +2,11 @@
 //#if standard
 const STEPS: i32 = 8;
 //#else
+//#if super
+const STEPS: i32 = 24;
+//#else
 const STEPS: i32 = 14;
+//#end
 override mist: f32 = 1.0;
 //#end
 

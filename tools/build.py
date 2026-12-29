@@ -1,6 +1,6 @@
 """Builds the editions of Quiet Light from src/.
 
-    python tools/build.py [lite] [standard] [ultra] [rt] [--dir OUT]   (all four without a name)
+    python tools/build.py [lite] [standard] [ultra] [rt] [super] [--dir OUT]   (all without a name)
 
 Writes dist/<id>-<version>.hshader, the same bytes for the same sources. With --dir it writes plain folders to OUT
 instead, for looking at what an edition really contains.
@@ -20,7 +20,7 @@ import hashlib, os, re, sys, tomllib, zipfile
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 SRC = os.path.join(ROOT, 'src')
-EDITIONS = ('lite', 'standard', 'ultra', 'rt')
+EDITIONS = ('lite', 'standard', 'ultra', 'rt', 'super')
 MARK = re.compile(r'^\s*(?://)?#(if|else|end)\b\s*(.*)$')
 
 
@@ -33,7 +33,8 @@ def cut(text, edition, name):
             if word == 'if':
                 if not rest or set(rest) - set(EDITIONS):
                     sys.exit(f'{name}:{n}: unknown edition in "{line.strip()}"')
-                stack.append(edition in rest)
+                # Super Ultra is RT and more: what is marked for `rt` is its too.
+                stack.append(edition in rest or edition == 'super' and 'rt' in rest)
             elif not stack:
                 sys.exit(f'{name}:{n}: {word} without if')
             elif word == 'else':

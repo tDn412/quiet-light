@@ -3,7 +3,7 @@
 set -eu
 cd "$(dirname "$0")/.."
 bad=0
-for e in ${@:-lite standard ultra rt}; do
+for e in ${@:-lite standard ultra rt super}; do
     f=$(python tools/build.py "$e" | cut -d' ' -f2)
     cargo-horizon-mod check "$f" || bad=1
 done
