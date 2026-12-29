@@ -18,7 +18,10 @@ fn entity(input: EntityInput) -> Surface {
     if input.kind == 4u {
         // Particles have no surface to shade.
         let level = light_curve(input.light);
-        let light = select(input.lightmap, (sky_light() + beam_color() * 0.45) * pow(level.y, 1.5) + lamp_color(input.colored_light, input.position) * pow(level.x, 1.35) * 1.15 + vec3<f32>(0.01), frame.dimension == 0);
+        var light = select(input.lightmap, (sky_light() + beam_color() * 0.45) * pow(level.y, 1.5) + lamp_color(input.colored_light, input.position) * pow(level.x, 1.35) * 1.15 + vec3<f32>(0.01), frame.dimension == 0);
+        if frame.dimension == 0 {
+            light = max(light, vec3<f32>(0.62, 0.66, 0.72) * frame.night_vision) * (1.0 - 0.9 * frame.darkness);
+        }
         return Surface(vec4<f32>(fogged(color * light, input.position, input.light.y), alpha));
     }
     // Vanilla shades mobs by two lamps of its own; the beam brings its own shape.

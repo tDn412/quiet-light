@@ -19,7 +19,7 @@ fn post(input: PostInput) -> vec4<f32> {
         }
         // What shines, and what the air hides, has no dark corners.
         let bright = smoothstep(0.8, 2.5, max(c.r, max(c.g, c.b)));
-        c *= 1.0 - sum / total * contact_darkness * 0.75 * (1.0 - bright);
+        c *= 1.0 - sum / total * contact_darkness * 0.75 * (1.0 - bright) * (1.0 - vanilla_fog(view_position(input.uv, input.depth)));
     }
     if rays > 0.0 {
         c += textureSampleLevel(shafts, linear_sampler, input.uv, 0.0).rgb * (0.30 * rays);

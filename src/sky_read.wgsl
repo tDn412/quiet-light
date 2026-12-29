@@ -89,7 +89,7 @@ fn murk() -> vec3<f32> {
         return vanilla;
     }
     let light = (luma(sky_light()) + 0.35 * luma(beam_color())) * (0.12 + 0.88 * smoothstep(0.0, 0.85, frame.eye_light_smooth.y));
-    let c = vec3<f32>(0.012, 0.150, 0.225) * light + vec3<f32>(0.0004, 0.0016, 0.0030);
+    let c = vec3<f32>(0.012, 0.150, 0.225) * light + vec3<f32>(0.0004, 0.0016, 0.0030) + vec3<f32>(0.008, 0.070, 0.100) * frame.night_vision;
     return mix(c, vanilla, max(frame.blindness, frame.darkness));
 }
 

@@ -74,7 +74,11 @@ fn post(input: PostInput) -> vec4<f32> {
     let room = spread * mix(1.6, 1.0, sat1(pixels * 0.2)) + vec3<f32>(0.002);
     let off = abs((past - mean) / room);
     let over = max(off.x, max(off.y, off.z));
-    let kept = select(past, mean + (past - mean) / over, over > 1.0);
+    var kept = select(past, mean + (past - mean) / over, over > 1.0);
+    // A broken number in the past would stay for good: it fails every comparison.
+    if !(abs(kept.x) + abs(kept.y) + abs(kept.z) < 100.0) {
+        kept = here;
+    }
     let fresh = mix(0.07, 0.16, sat1(pixels * 0.05));
     return vec4<f32>(max(wake(join(mix(kept, here, fresh))), vec3<f32>(0.0)), 1.0);
 }

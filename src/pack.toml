@@ -141,6 +141,7 @@ keep = "view"
 [[before_world]]
 file = "before/sky.wgsl"
 name = "Sky colours"
+reads = ["skymap_previous"]
 dispatch = [256, 260, 1]
 workgroup = [8, 8, 1]
 writes = ["skymap"]
@@ -745,7 +746,7 @@ step = 0.05
 [[options]]
 id = "mist"
 name = "Mist"
-description = "Morning and evening mist over low ground, lit by the sun."
+description = "Morning and evening mist over low ground, lit by the sun. Part of the light shafts: gone with them."
 type = "float"
 default = 1.0
 min = 0.0

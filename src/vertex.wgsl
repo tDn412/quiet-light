@@ -10,10 +10,11 @@ const TALL_UPPER: u32 = 4u;
 
 // The wind at a world point, about -1..1: a sway, a quicker flutter, and gusts that cross the land.
 fn wind_at(p: vec3<f32>) -> vec2<f32> {
-    let t = frame.time;
-    let gust = 0.55 + 0.45 * sin(t * 0.45 - p.x * 0.06 - p.z * 0.04);
-    let sway = vec2<f32>(sin(t * 1.6 + p.x * 0.7 + p.z * 0.4), sin(t * 1.3 + p.z * 0.8 - p.x * 0.3 + 1.7));
-    let flutter = vec2<f32>(sin(t * 3.9 + p.z * 1.9 + p.y), sin(t * 3.4 + p.x * 2.1 + p.y * 1.3));
+    // Whole swings an hour, when the time starts over.
+    let t = frame.time * (2.0 * 3.14159265 / 3600.0);
+    let gust = 0.55 + 0.45 * sin(t * 258.0 - p.x * 0.06 - p.z * 0.04);
+    let sway = vec2<f32>(sin(t * 917.0 + p.x * 0.7 + p.z * 0.4), sin(t * 745.0 + p.z * 0.8 - p.x * 0.3 + 1.7));
+    let flutter = vec2<f32>(sin(t * 2235.0 + p.z * 1.9 + p.y), sin(t * 1948.0 + p.x * 2.1 + p.y * 1.3));
     return (sway * 0.7 + flutter * 0.3) * gust * (1.0 + 0.5 * frame.rain + 0.3 * frame.thunder);
 }
 

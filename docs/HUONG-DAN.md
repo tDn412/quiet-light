@@ -84,7 +84,7 @@ Bản nào không có một tính năng thì không hiện mục đó.
 | Tùy chọn | Mặc định | Tác dụng |
 | --- | --- | --- |
 | Light shafts | 0.5 | tia nắng xuyên qua cây và cửa sổ |
-| Mist | 1.0 | sương sớm và chiều trên đất thấp (Ultra, RT) |
+| Mist | 1.0 | sương sớm và chiều trên đất thấp; mất theo khi Light shafts bằng 0 (Ultra, RT) |
 | Glow | 0.4 | quầng sáng quanh đèn, dung nham |
 | Contact darkness | 0.8 | tối nhẹ ở góc và chân vật (Ultra, RT) |
 | Sharpness | 0.4 | độ nét của hình (Ultra, RT) |

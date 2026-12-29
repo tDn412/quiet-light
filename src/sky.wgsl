@@ -30,7 +30,7 @@ fn star_light(d: vec3<f32>) -> vec3<f32> {
     let cell = floor(g);
     let r = hash32(cell + vec2<f32>(face * 131.0 + 7.0, face * 57.0));
     // The band of the galaxy crosses the axis.
-    let band = exp(-pow(dot(h, normalize(vec3<f32>(0.5, 0.75, 0.2))) * 3.2, 2.0));
+    let band = exp(-sq(dot(h, normalize(vec3<f32>(0.5, 0.75, 0.2))) * 3.2));
     var c = vec3<f32>(0.0);
     if r.z < 0.10 + 0.16 * band {
         let size = 0.045 + 0.075 * fract(r.z * 91.7);

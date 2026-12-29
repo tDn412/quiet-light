@@ -8,6 +8,10 @@ const PI: f32 = 3.14159265;
 fn luma(c: vec3<f32>) -> f32 {
     return dot(c, vec3<f32>(0.2126, 0.7152, 0.0722));
 }
+// x squared: WGSL leaves pow() of a negative number undefined.
+fn sq(x: f32) -> f32 {
+    return x * x;
+}
 fn sat1(x: f32) -> f32 {
     return clamp(x, 0.0, 1.0);
 }

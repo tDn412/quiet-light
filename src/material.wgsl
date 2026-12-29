@@ -5,13 +5,13 @@ const LEAF_TAG: u32 = 1u; // [[tags]], in the manifest's order
 
 // Smooth noise, 0..1, for where puddles gather.
 fn hollow(p: vec2<f32>) -> f32 {
-    return textureSampleLevel(land, land_sampler, p / 47.0, 0.0).g * 0.6 + textureSampleLevel(land, land_sampler, p / 211.0, 0.0).g * 0.4;
+    return textureSampleLevel(land, land_sampler, p * (87.0 / 4096.0), 0.0).g * 0.6 + textureSampleLevel(land, land_sampler, p * (19.0 / 4096.0), 0.0).g * 0.4;
 }
 
 // Ground the rain falls on: darker, with the sky in it where the water stands.
 fn soak(input: MaterialInput, dry: vec3<f32>) -> vec3<f32> {
     let open = smoothstep(0.88, 0.97, input.light.y);
-    let rain = max(frame.rain, frame.wetness) * open;
+    let rain = max(frame.rain, frame.wetness) * open * textureLoad(skymap, vec2<i32>(4, 258), 0).r;
     if rain <= 0.0 {
         return dry;
     }
@@ -19,7 +19,7 @@ fn soak(input: MaterialInput, dry: vec3<f32>) -> vec3<f32> {
     let puddle = smoothstep(0.50, 0.66, hollow(p)) * rain;
     let away = length(input.position);
     let view = input.position / max(away, 1e-3);
-    let ripple = (textureSampleLevel(land, land_sampler, p / 9.0 + vec2<f32>(frame.time * 0.05, 0.0), 0.0).ba - vec2<f32>(0.5)) * 0.10 * frame.rain / (1.0 + 0.05 * away);
+    let ripple = (textureSampleLevel(land, land_sampler, p * (455.0 / 4096.0) + vec2<f32>(frame.time * 0.05, 0.0), 0.0).ba - vec2<f32>(0.5)) * 0.10 * frame.rain / (1.0 + 0.05 * away);
     let r = reflect(view, normalize(vec3<f32>(ripple.x, 1.0, ripple.y)));
     let shown = sky_and_clouds(vec3<f32>(r.x, abs(r.y), r.z));
     let share = mirror_share(-view.y);
@@ -41,7 +41,7 @@ fn material(input: MaterialInput) -> Surface {
     let up = max(abs(input.normal.x), max(abs(input.normal.y), abs(input.normal.z))) < 0.9;
     let face = select(input.normal, vec3<f32>(0.0, 1.0, 0.0), up);
     let soft = up || (input.tags & LEAF_TAG) != 0u;
-    if frame.has_ray_tracing == 1u && frame.dimension == 0 && input.light.y > 0.02 && (soft || dot(face, frame.light_direction) > 0.0)
+    if shadows && frame.has_ray_tracing == 1u && frame.dimension == 0 && input.light.y > 0.02 && (soft || dot(face, frame.light_direction) > 0.0)
         && length(input.position) < min(frame.ray_distance, 128.0) && beam_color().g > 0.0005 {
         sun_seen = trace_sun(input.position, face, select(select(0.0, 0.08, soft), 0.6, up));
     }
@@ -81,7 +81,7 @@ fn material(input: MaterialInput) -> Surface {
         }
     }
     // Leaves shed the rain; plants have no level top.
-    if wet_ground && frame.precipitation == 1u && frame.dimension == 0 && input.normal.y > 0.99
+    if wet_ground && max(frame.rain, frame.wetness) > 0.0 && frame.dimension == 0 && input.normal.y > 0.99
         && input.fluid == 0u && (input.tags & LEAF_TAG) == 0u && input.emission <= 0.0 && !input.translucent {
         color = soak(input, color);
     }

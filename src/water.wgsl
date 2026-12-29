@@ -5,18 +5,23 @@ override water_clarity: f32 = 1.0;
 override reflections: bool = true;
 //#end
 
+// The world point given here starts over every 4096 blocks and the time every hour: whole waves must fit in both, or all
+// water would jump there. So lengths are 4096 / n, and speeds n / 3600.
+const TURN: f32 = 2.0 * PI / 4096.0;
+const BEAT: f32 = 2.0 * PI / 3600.0;
+
 // The slope of the water at a world point `away` blocks off. Each wave fades out where a pixel would hold too much of
 // it: far water would show stripes.
 fn wave_slope(p: vec2<f32>, away: f32) -> vec2<f32> {
     let t = frame.time;
     let far = away * away;
     var s = vec2<f32>(0.0);
-    s += vec2<f32>(0.80, 0.60) * cos(dot(p, vec2<f32>(0.80, 0.60)) * 0.9 + t * 1.0) * 0.026 / (1.0 + far * 0.000204);
-    s += vec2<f32>(-0.45, 0.89) * cos(dot(p, vec2<f32>(-0.45, 0.89)) * 2.1 + t * 1.6) * 0.022 / (1.0 + far * 0.000494);
+    s += vec2<f32>(0.80, 0.60) * cos(dot(p, vec2<f32>(469.0, 352.0)) * TURN + t * 573.0 * BEAT) * 0.026 / (1.0 + far * 0.000204);
+    s += vec2<f32>(-0.45, 0.89) * cos(dot(p, vec2<f32>(-616.0, 1218.0)) * TURN + t * 917.0 * BEAT) * 0.022 / (1.0 + far * 0.000494);
     // Ripples that cross each other.
     let near = 1.0 / (1.0 + far * 0.0016);
-    let a = textureSampleLevel(land, land_sampler, p / 38.0 + vec2<f32>(t * 0.0113, t * 0.0071), 0.0).ba;
-    let b = textureSampleLevel(land, land_sampler, p.yx / 23.0 + vec2<f32>(-t * 0.0148, t * 0.0093), 0.0).ba;
+    let a = textureSampleLevel(land, land_sampler, p * (108.0 / 4096.0) + vec2<f32>(41.0, 26.0) * (t / 3600.0), 0.0).ba;
+    let b = textureSampleLevel(land, land_sampler, p.yx * (178.0 / 4096.0) + vec2<f32>(-53.0, 33.0) * (t / 3600.0), 0.0).ba;
     s += (a - vec2<f32>(0.5)) * 0.17 * near + (b.yx - vec2<f32>(0.5)) * 0.15 * near;
     return s * water_waves;
 }
@@ -85,8 +90,8 @@ fn screen_mirror(position: vec3<f32>, way: vec3<f32>) -> vec4<f32> {
 // The light the waves gather on the ground below, about 1 on average.
 fn caustics(p: vec2<f32>) -> f32 {
     let t = frame.time;
-    let a = textureSampleLevel(land, land_sampler, p / 31.0 + vec2<f32>(t * 0.012, t * 0.008), 0.0).ba - vec2<f32>(0.5);
-    let b = textureSampleLevel(land, land_sampler, p.yx / 24.0 + vec2<f32>(-t * 0.014, t * 0.010) + a * 0.05, 0.0).ba - vec2<f32>(0.5);
+    let a = textureSampleLevel(land, land_sampler, p * (132.0 / 4096.0) + vec2<f32>(43.0, 29.0) * (t / 3600.0), 0.0).ba - vec2<f32>(0.5);
+    let b = textureSampleLevel(land, land_sampler, p.yx * (171.0 / 4096.0) + vec2<f32>(-50.0, 36.0) * (t / 3600.0) + a * 0.05, 0.0).ba - vec2<f32>(0.5);
     let l = 1.0 - sat1(length(a + b.yx) * 3.4);
     return 0.62 + 2.6 * l * l * l;
 }

@@ -24,7 +24,7 @@ editions, from weak to strong machines, built from one source tree. The name Qui
 
 ## What is shared
 
-- **`skymap`**, a `[[before_world]]` pass: the sky's colour by direction (256x128), and below it a row of values every
+- **`skymap`**, a `[[before_world]]` pass: the sky's colour by direction (256x256), and below it a row of values every
   stage needs once a frame: sun or moon colour, sky light, haze. The sky formula is a fit, three
   exponentials, to a numeric model of the atmosphere, about 12% off on average.
 - **`clouds`**, a second one: a buffer with two pictures of the upper half of the sky (octahedral). One is shown while the next is
@@ -36,7 +36,7 @@ editions, from weak to strong machines, built from one source tree. The name Qui
   and not where the result would be brighter than any texture allows (faces vanilla does not shade). Night vision, darkness and
   blindness keep working. The Nether, the End and other dimensions keep vanilla's light with a tint.
 - **Fog** is the pack's: vanilla's distances, coloured by `skymap` in the view direction, plus a light haze.
-  In water, lava, powder snow, and under blindness or darkness it is vanilla's colour.
+  In lava, powder snow, and under blindness or darkness it is vanilla's colour; under water a clear turquoise.
 - **`[tonemap]`** holds the tone curve and the colour sliders. It runs in every edition at no extra pass.
 
 ## Build

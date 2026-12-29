@@ -50,7 +50,7 @@ fn day_sky(d: vec3<f32>) -> vec3<f32> {
     c *= mix(vec3<f32>(1.0), vec3<f32>(0.80, 0.95, 1.10), (1.0 - deep) * (1.0 - low));
     // The pink belt that stands opposite a sun near the horizon.
     let away = 0.5 - 0.5 * dot(normalize(d.xz + vec2<f32>(1e-4)), normalize(sun.xz + vec2<f32>(1e-4)));
-    let belt = exp(-pow((d.y - 0.16) / 0.12, 2.0)) * away * exp(-pow((sun.y - 0.0) / 0.11, 2.0));
+    let belt = exp(-sq((d.y - 0.16) / 0.12)) * away * exp(-sq(sun.y / 0.11));
     return c + vec3<f32>(0.20, 0.075, 0.12) * belt * sunset;
 }
 
@@ -110,6 +110,12 @@ fn compute(input: ComputeInput) {
                 c = vec4<f32>((sun + moon) * (1.0 - 0.80 * frame.rain), 1.0);
             }
             case 3u: { c = vec4<f32>(sky_light() * mix(vec3<f32>(0.92, 0.92, 0.98), vec3<f32>(0.60), frame.rain * (0.5 + 0.5 * frame.thunder)), 1.0); }
+            // How far the camera's biome is one it rains in, eased: puddles must not vanish at a border in one frame.
+            case 4u: {
+                let was = textureLoad(skymap_previous, vec2<i32>(4, 258), 0);
+                let now = select(0.0, 1.0, frame.precipitation == 1u);
+                c = vec4<f32>(select(now, mix(was.r, now, 1.0 - exp(-frame.delta_time * 0.7)), was.a > 0.5), 0.0, 0.0, 1.0);
+            }
             default: {}
         }
     }
