@@ -38,8 +38,7 @@ fn post(input: PostInput) -> vec4<f32> {
         }
         return vec4<f32>(fade * (1.0 - hit.distance / far));
     }
-    return vec4<f32>(0.0);
-//#else
+//#end
     let reach = 1.3;
     let size = clamp(reach * frame.projection[1][1] * 0.5 / max(away, 0.1), 0.004, 0.16);
     let shape = vec2<f32>(frame.resolution.y / frame.resolution.x, 1.0);
@@ -56,5 +55,4 @@ fn post(input: PostInput) -> vec4<f32> {
         sum += max(dot(v, n) - 0.02 - 0.0015 * away, 0.0) / (sqrt(far) + 0.05) * sat1(1.0 - far / (reach * reach));
     }
     return vec4<f32>(fade * sat1(sum / 10.0 * 2.2));
-//#end
 }

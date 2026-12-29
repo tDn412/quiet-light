@@ -22,8 +22,8 @@ clear turquoise water. One look in four editions, from old laptops to ray tracin
 | Coloured lamps | in your hand | in your hand | everywhere | everywhere |
 | Smooth edges | turn on the game's TAA or FXAA | built in | built in, over several frames | as Ultra |
 
-Not sure? Take **Quiet Light**, and go down to **Lite** if it runs slowly. RT falls back to Ultra's shadows and
-reflections on a card without ray tracing, but not to Ultra's contact darkness: choose Ultra there.
+Not sure? Take **Quiet Light**, and go down to **Lite** if it runs slowly. On a card without
+ray tracing, RT looks like Ultra.
 
 ## Install
 
