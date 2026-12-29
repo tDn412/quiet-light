@@ -1,7 +1,7 @@
 # Hướng dẫn sử dụng Quiet Light
 
 Quiet Light là gói shader cho [Horizon](https://playhorizon.dev): trời xanh sâu, mây trôi, bóng nắng, hoàng hôn vàng và nước trong màu
-ngọc. Có bốn bản, cùng một phong cách hình ảnh, từ máy yếu đến máy mạnh.
+ngọc. Có năm bản, cùng một phong cách hình ảnh, từ máy yếu đến máy mạnh.
 
 ## Chọn bản nào
 
@@ -11,17 +11,22 @@ ngọc. Có bốn bản, cùng một phong cách hình ảnh, từ máy yếu đ
 | **Quiet Light** | laptop khá | thêm bóng mềm, nước trong thấy đáy, phản chiếu cảnh vật, tia nắng, quầng sáng |
 | **Quiet Light Ultra** | card rời mạnh | thêm bóng càng xa càng mềm, sương sớm, góc khuất tối tự nhiên, mỗi loại đèn một màu |
 | **Quiet Light RT** | card có ray tracing | như Ultra, nhưng bóng nắng, phản chiếu và góc khuất được dò bằng tia |
+| **Quiet Light Super Ultra** | RTX 40 series trở lên | như RT, thêm ánh sáng dội từ tường và đất mang theo màu của chúng, đèn đuốc có bóng đổ, và kính, băng, kim loại, đá bóng, vũng nước soi được cảnh vật |
 
 Chưa chắc thì chọn **Quiet Light**, thấy chậm thì đổi xuống **Lite**.
 
 **Lưu ý cho bản Lite:** viền block sẽ răng cưa cho đến khi bạn bật **TAA** hoặc **FXAA** trong phần đồ họa của game. Hai mục này mặc
-định đang tắt. Ba bản còn lại tự làm mịn viền.
+định đang tắt. Bốn bản còn lại tự làm mịn viền.
 
-**Lưu ý cho bản RT:** chọn gói xong phải **khởi động lại game** thì ray tracing mới bật.
+**Lưu ý cho bản RT và Super Ultra:** chọn gói xong phải **khởi động lại game** thì ray tracing mới bật. Card không có ray tracing thì
+hai bản này trông như Ultra.
+
+**Bản Super Ultra chưa được chạy thử trên card RTX 40.** Nó được làm và kiểm tra trên laptop: hình đúng, nhưng laptop quá yếu để chơi. Nếu
+máy bạn thấy chậm thì đổi xuống **RT**.
 
 ## Cài đặt
 
-Bản 1.0.0 chưa phát hành, nên cần tự đóng gói: chạy `python tools/build.py`. Bốn file `.hshader` nằm trong thư mục `dist`.
+Bản 1.0.0 chưa phát hành, nên cần tự đóng gói: chạy `python tools/build.py`. Năm file `.hshader` nằm trong thư mục `dist`.
 
 1. Trong Horizon, mở **Options → Video Settings → Shaders → Open Pack Folder**.
 2. Chép file `.hshader` vào thư mục vừa mở.
@@ -51,8 +56,8 @@ Bản nào không có một tính năng thì không hiện mục đó.
 | Shadows | bật | bóng từ mặt trời và mặt trăng |
 | Mob shadows | bật | sinh vật và người chơi cũng có bóng |
 | Shadow softness | 1.0 | độ nhòe của viền bóng |
-| Shadow resolution | 1024 (Ultra, RT: 2048) | cao hơn thì bóng nét hơn nhưng chậm hơn |
-| Shadow distance | Lite 48, bản thường 64, Ultra và RT 128 | bóng hiện xa bao nhiêu block |
+| Shadow resolution | 1024 (Ultra, RT: 2048; Super Ultra: 4096) | cao hơn thì bóng nét hơn nhưng chậm hơn |
+| Shadow distance | Lite 48, bản thường 64, Ultra và RT 128, Super Ultra 192 | bóng hiện xa bao nhiêu block |
 | Cloud shadows | bật | mây che nắng trên mặt đất |
 | Lamp light | 1.0 | đuốc và đèn sáng cỡ nào |
 | Coloured light | 0.8 | mức màu riêng của đèn; 0 là mọi đèn đều ấm như nhau |
@@ -83,11 +88,13 @@ Bản nào không có một tính năng thì không hiện mục đó.
 
 | Tùy chọn | Mặc định | Tác dụng |
 | --- | --- | --- |
+| Bounced light | 1.0 | ánh sáng dội từ tường, đất và mái nhà mạnh cỡ nào; 0 là tắt (Super Ultra) |
+| Shiny blocks | 1.0 | kính, băng, kim loại và đá bóng soi cảnh vật rõ cỡ nào; 0 là tắt, nhẹ máy hơn (Super Ultra) |
 | Light shafts | 0.5 | tia nắng xuyên qua cây và cửa sổ |
-| Mist | 1.0 | sương sớm và chiều trên đất thấp; mất theo khi Light shafts bằng 0 (Ultra, RT) |
+| Mist | 1.0 | sương sớm và chiều trên đất thấp; mất theo khi Light shafts bằng 0 (từ Ultra trở lên) |
 | Glow | 0.4 | quầng sáng quanh đèn, dung nham |
-| Contact darkness | 0.8 | tối nhẹ ở góc và chân vật (Ultra, RT) |
-| Sharpness | 0.4 | độ nét của hình (Ultra, RT) |
+| Contact darkness | 0.8 | tối nhẹ ở góc và chân vật (từ Ultra trở lên) |
+| Sharpness | 0.4 | độ nét của hình (từ Ultra trở lên) |
 | Smooth edges | bật | làm mịn răng cưa ở viền (bản thường) |
 
 ### Màu sắc (Colour)
@@ -106,10 +113,13 @@ Bản nào không có một tính năng thì không hiện mục đó.
 **Vì sao vừa đổi shader thì fps lên xuống?** Horizon tự thử hai cách vẽ rồi giữ cách nhanh hơn. Hãy đợi khoảng 10 giây.
 
 **Vì sao có hồ không phản chiếu cảnh vật?** Tấm gương nước chỉ đúng với một độ cao. Ở Lite, nước chỉ phản chiếu bầu trời. Ở bản
-thường, nước ở độ cao khác cũng vậy. Ultra và RT phản chiếu được cả ở đó.
+thường, nước ở độ cao khác cũng vậy. Từ Ultra trở lên phản chiếu được cả ở đó.
 
-**Vì sao đèn đặt trong nhà ở bản thường toàn màu vàng ấm?** Đọc màu của đèn đặt trong thế giới tốn sức máy, nên chỉ Ultra và RT làm
+**Vì sao đèn đặt trong nhà ở bản thường toàn màu vàng ấm?** Đọc màu của đèn đặt trong thế giới tốn sức máy, nên chỉ từ Ultra trở lên mới làm
 việc này. Đèn cầm trên tay có màu riêng ở mọi bản.
+
+**Vì sao ở Super Ultra vừa đặt hay phá block thì ánh sáng đổi từ từ?** Ánh sáng dội được tính dần qua nhiều khung hình, mất khoảng một
+đến hai giây để ổn định.
 
 **Bản đèn màu `quiet_light_lamps` đâu rồi?** Ultra thay cho nó.
 

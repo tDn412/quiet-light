@@ -1,7 +1,7 @@
 # Quiet Light
 
 Vibrant light for [Horizon](https://playhorizon.dev): deep blue skies with drifting clouds, sun shadows, golden evenings and
-clear turquoise water. One look in four editions, from old laptops to ray tracing. Written for shader API 0.2.
+clear turquoise water. One look in five editions, from old laptops to the newest graphics cards. Written for shader API 0.2.
 
 ![Day: off and on](https://raw.githubusercontent.com/tDn412/quiet-light/main/images/day.jpg)
 ![Evening: off and on](https://raw.githubusercontent.com/tDn412/quiet-light/main/images/evening.jpg)
@@ -11,27 +11,30 @@ clear turquoise water. One look in four editions, from old laptops to ray tracin
 
 ## Which edition
 
-| | Lite | Quiet Light | Ultra | RT |
-| --- | --- | --- | --- | --- |
-| Meant for | old and integrated graphics | a good laptop | a strong graphics card | a card with ray tracing |
-| Sky, clouds, stars, colours, wind, rain | yes | yes | yes, finer clouds | as Ultra |
-| Sun and moon shadows | sharp | soft | softer the farther they fall | traced |
-| Water | waves, sky and sun in it | + clear depth, the land mirrored | + mirrors what is on screen | + traced mirror |
-| Light shafts and glow | | yes | wider, with morning mist | as Ultra |
-| Contact darkness | | | yes | traced |
-| Coloured lamps | in your hand | in your hand | everywhere | everywhere |
-| Smooth edges | turn on the game's TAA or FXAA | built in | built in, over several frames | as Ultra |
+| | Lite | Quiet Light | Ultra | RT | Super Ultra |
+| --- | --- | --- | --- | --- | --- |
+| Meant for | old and integrated graphics | a good laptop | a strong graphics card | a card with ray tracing | GeForce RTX 40 series and up |
+| Sky, clouds, stars, colours, wind, rain | yes | yes | yes, finer clouds | as Ultra | the finest clouds |
+| Sun and moon shadows | sharp | soft | softer the farther they fall | traced | traced |
+| Water | waves, sky and sun in it | + clear depth, the land mirrored | + mirrors what is on screen | + traced mirror | traced mirror, lit by its own sun ray |
+| Light shafts and glow | | yes | wider, with morning mist | as Ultra | as Ultra, finer shafts |
+| Contact darkness | | | yes | traced | traced |
+| Coloured lamps | in your hand | in your hand | everywhere | everywhere | everywhere, and they cast shadows |
+| Light that bounces off walls and ground | | | | | yes, in their colour |
+| Mirrors in glass, ice, metal, polished stone, puddles | | | | | yes |
+| Smooth edges | turn on the game's TAA or FXAA | built in | built in, over several frames | as Ultra | as Ultra |
 
 Not sure? Take **Quiet Light**, and go down to **Lite** if it runs slowly. On a card without
-ray tracing, RT looks like Ultra.
+ray tracing, RT and Super Ultra look like Ultra. **Super Ultra has not been run on an RTX 40 card yet**: it was made and checked
+on a laptop, where it looks right but is far too slow to play.
 
 ## Install
 
-1.0.0 is not released yet: build it with `python tools/build.py`, which writes the four packs to `dist/`.
+1.0.0 is not released yet: build it with `python tools/build.py`, which writes the five packs to `dist/`.
 
 1. In Horizon, open **Options → Video Settings → Shaders → Open Pack Folder** and put a `.hshader` there.
 2. In **Shader Packs…**, pick it, then tune it on its options page.
-3. For RT, restart the game after picking it: Horizon turns ray tracing on only at the start.
+3. For RT and Super Ultra, restart the game after picking it: Horizon turns ray tracing on only at the start.
 
 ## Documentation
 

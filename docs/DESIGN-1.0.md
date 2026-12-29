@@ -75,21 +75,14 @@ the owner's PC. Pushing, releasing and the registry entry wait for the owner's w
 
 ## Super Ultra, the fifth edition
 
-Asked for by the owner: one more edition above RT, for GeForce RTX 40 series cards and up. id `quiet_light_super_ultra`, edition key
-`super`. It contains everything marked for `rt` (the build tool treats `super` as `rt` plus its own lines). Without ray tracing it looks like Ultra.
+Asked for by the owner on 2026-12-29: one more edition above RT, for GeForce RTX 40 series cards and up. id `quiet_light_super_ultra`,
+edition key `super`. It contains everything marked for `rt`. How it works is told in [How it works](HOW-IT-WORKS.md); the choices were:
 
-- **Bounced light.** A grid of light probes, one a block, 128x64x128 around the camera, anchored to the world (coordinates modulo the
-  size). Each probe keeps the light arriving on six axis faces. An eighth of the probes is worked out each frame in a `[[before_world]]`
-  pass: a few rays from the probe; a miss sees the sky map (scaled so that open ground gets exactly `sky_light()`), a hit gives back its
-  colour times sun (one shadow ray), lamps (vanilla's level) and the probes' own light there, so light bounces on and on. Values blend
-  over time. A probe inside a solid block (its rays meet back faces) counts for nothing, so light does not leak through walls. Blocks,
-  mobs, water and mirrored surfaces read the grid the same frame; past 48 to 62 blocks it fades into Ultra's sky light.
-- **Lamps with shadows.** For each pixel two lamps are drawn by lot from Horizon's list for its 8-block cell (`ray_lights_near`),
-  by how much each would give without shadow, and one ray goes to each. The frames gather it. Held lights join the draw. An eighth of
-  vanilla's lamp light stays as a floor. Entities keep vanilla's level with the flood-filled colour.
-- **Mirrors.** Water, puddles, glass, ice, metal and polished blocks mirror traced surroundings, lit by probes and a sun ray.
-- **Own face light.** With real light from all sides vanilla's face shade and corner darkness are left out (`tint` instead of `shaded_tint`),
-  where the probes reach.
-- Clouds 2048 wide with 64 steps, shafts 24 steps, shadow map 4096 over 192 blocks for mobs, mist and the far land.
-- No water mirror from Horizon: rays replace it, the screen search stays for machines without rays.
-- Checked on the laptop's 680M for correctness only. Its speed on an RTX 40 card is unknown until someone runs it there.
+- **Probes carry bounced light only.** Sky light and vanilla's face shade stay as in the other editions, so the brightness stays theirs, the
+  world need not be built again (`shaded_tint`, not `tint`), and a wrong probe cannot turn the open land dark.
+- **Fixed directions**, not random ones: a probe's light stands still instead of crawling.
+- **Lamps are picked by strength, not by lot.** Drawing lots needs a strong noise filter over many frames; four rays to the strongest do not.
+- **Vanilla's lamp light stays as a small floor**: players place lamps by the light level, and a corner safe from monsters must not look black.
+- **No Horizon water mirror**: rays replace it at every height.
+- Clouds 2048 wide with 64 steps, light shafts 24 steps, shadow map 4096 over 192 blocks for mobs, mist and the far land.
+- Checked on a laptop's Radeon 680M for correctness only. Its speed on an RTX 40 card is unknown until someone runs it there.

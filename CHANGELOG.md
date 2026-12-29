@@ -4,7 +4,7 @@ Only 0.1.0 has been released. The later versions are development steps on the wa
 
 ## 1.0.0 (not released)
 
-- **Four editions of one look**: Quiet Light Lite, Quiet Light, Quiet Light Ultra and Quiet Light RT.
+- **Five editions of one look**: Quiet Light Lite, Quiet Light, Quiet Light Ultra, Quiet Light RT and Quiet Light Super Ultra.
 - **New sky**: a real atmosphere's colours, soft drifting clouds that shade the land, a round sun, a moon with phases, stars.
 - **New light**: sun, moon, sky and lamps are made anew in the Overworld. Colours are fresher, and nights and shade easier to see in.
 - **New water**: turquoise shallows, moving light on the bottom, and a clear view under water.
@@ -12,6 +12,8 @@ Only 0.1.0 has been released. The later versions are development steps on the wa
 - Ultra: shadows that soften with distance, contact darkness, morning mist, a wide glow, colours for every lamp without a hitch, and
   frames gathered into smooth edges.
 - RT: traced sun shadows, water reflections and contact darkness.
+- Super Ultra, for GeForce RTX 40 series cards and up: light that bounces off walls and ground in their colour, lamps that cast
+  shadows, and mirrors in glass, ice, metal, polished stone and puddles.
 - The second pack, `quiet_light_lamps`, ends. Ultra takes its place.
 - The Quality, Shadow strength, Tint and Grain options are gone. Choose an edition instead of a quality.
 

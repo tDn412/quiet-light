@@ -139,8 +139,10 @@ fn material(input: MaterialInput) -> Surface {
         if (input.tags & METAL_TAG) != 0u {
             shown *= min(base / max(luma(base), 0.05), vec3<f32>(1.8)) * 0.9;
         }
-        color = mix(color, shown, much);
-        alpha = max(alpha, much);
+        // Glass is seen through, its mirror is not: the mirror lies over what the glass itself covers.
+        let whole = much + alpha * (1.0 - much);
+        color = mix(color * alpha, shown, much) / max(whole, 1e-3);
+        alpha = whole;
     }
     return Surface(vec4<f32>(fogged(color, input.position, input.light.y), alpha));
 //#else

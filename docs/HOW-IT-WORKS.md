@@ -1,6 +1,6 @@
 # How it works
 
-One source tree, `src/`, makes four packs. `tools/build.py` keeps the lines meant for an edition and writes a manifest,
+One source tree, `src/`, makes five packs. `tools/build.py` keeps the lines meant for an edition and writes a manifest,
 `horizon-shaders.toml`, with small WGSL files. Horizon runs each file at one stage of drawing a frame.
 
 ## The order of a frame
@@ -9,17 +9,18 @@ One source tree, `src/`, makes four packs. `tools/build.py` keeps the lines mean
 | --- | --- | --- |
 | Sky colours, and the light of sun, moon and sky | `before/sky.wgsl` | all |
 | A sixteenth of the clouds | `before/clouds.wgsl`, `cloud_shape.wgsl` | all |
-| Lamp colours, one step outward | `before/lamps.wgsl` | Ultra, RT |
+| Lamp colours, one step outward | `before/lamps.wgsl` | Ultra, RT, Super Ultra |
+| Bounced light, an eighth of it | `before/probes.wgsl`, `gi.wgsl` | Super Ultra |
 | Shadow map, with wind | `vertex.wgsl` | all |
-| Water mirror | Horizon's own | all but Lite |
+| Water mirror | Horizon's own | all but Lite and Super Ultra |
 | Sky, sun, moon, stars | `sky.wgsl`, `sky_read.wgsl` | all |
-| Blocks and water | `material.wgsl`, `lighting.wgsl`, `water.wgsl`, in RT `rays.wgsl` | all |
+| Blocks and water | `material.wgsl`, `lighting.wgsl`, `water.wgsl`, in RT and Super Ultra `rays.wgsl` | all |
 | Mobs, items, particles | `entity.wgsl`, `lighting.wgsl` | all |
 | Rain and snow | `weather.wgsl` | all |
-| Contact darkness | `post/contact.wgsl` | Ultra, RT |
+| Contact darkness | `post/contact.wgsl` | Ultra, RT, Super Ultra |
 | Light shafts | `post/shafts.wgsl` | all but Lite |
-| Both laid over the picture, then gathered over frames | `post/compose.wgsl`, `post/gather.wgsl` | Ultra, RT |
-| Glow | `post/glow_*.wgsl`, and `post/wide_*.wgsl` | all but Lite; wide in Ultra, RT |
+| Both laid over the picture, then gathered over frames | `post/compose.wgsl`, `post/gather.wgsl` | Ultra, RT, Super Ultra |
+| Glow | `post/glow_*.wgsl`, and `post/wide_*.wgsl` | all but Lite; wide in Ultra, RT, Super Ultra |
 | Edges or sharpening, glow | `post/finish.wgsl`, `post/smooth_edges.wgsl` | all but Lite |
 | Tone curve and colour | `tonemap.wgsl`, `look.wgsl` | all |
 
@@ -52,19 +53,37 @@ The Nether and the End keep vanilla's light, a little brighter and with warm lam
 **Shadows.** Lite asks the shadow map once, Quiet Light four times near the camera. Ultra first looks for what casts the shadow, then widens
 the edge with the distance to it. RT sends one ray toward a random spot on the sun's disc.
 
-**Lamp colours** in Ultra and RT live in a grid of 64 blocks a side. Each frame a cell takes the strongest colour of its six neighbours, a
+**Lamp colours** from Ultra up live in a grid of 64 blocks a side. Each frame a cell takes the strongest colour of its six neighbours, a
 little weaker, so colour spreads one block a frame. Only the hue is used; brightness stays vanilla's, so a colour that leaks through
 a wall does not show as light.
+
+## Super Ultra: light that bounces, lamps with shadows, mirrors
+
+Everything in RT, and three more things done with rays. Without ray tracing they are left out, and the picture is Ultra's.
+
+**Bounced light.** Around the camera stands a grid of light probes, one a block, 128x64x128, each tied to its place in the world. A probe
+holds the light that arrives on six faces, as six numbers of 32 bits. Each frame an eighth of the probes sends eight rays each. What a ray meets
+gives back its colour times the light there: sky, sun (one more ray), lamps, and what the probes already hold, so light bounces on and on.
+A probe goes through the same 64 directions again and again, which keeps its light still. One inside a solid block counts for nothing.
+The probes hold bounced light only: a ray that meets nothing adds nothing, because sky light still comes from vanilla's level as in the
+other editions. That keeps the brightness close to theirs. Past about 50 blocks sideways and 25 up or down it fades into Ultra's light.
+
+**Lamps.** Horizon lists the lamps near each point. The four that would give most get a ray each. What a ray may take away fades out toward the
+fifth lamp's share, so nothing jumps where two lamps trade places. A seventh of vanilla's lamp light always stays, so no lit corner
+goes black, and where vanilla has light that no listed lamp explains, such as beside lava, vanilla's is used.
+
+**Mirrors.** Water, puddles, glass, ice, metal and polished stone send one ray each. What it meets is lit by the probes and by a sun ray of its own.
+Super Ultra has no need of Horizon's water mirror, so the world is not drawn a second time for it.
 
 ## Water
 
 Waves tilt the surface for light only; the water stays flat. Beyond Lite, the ground shows through, bent by the waves, and water swallows red first,
 so shallows are turquoise and depths blue. Moving light plays on the bottom. The surface mirrors the painted sky with its clouds, then
-the land from Horizon's water mirror (one level plane), then in Ultra what a ray finds on screen, or in RT what a traced ray meets.
+the land from Horizon's water mirror (one level plane), then in Ultra what a ray finds on screen, or in RT and Super Ultra what a traced ray meets.
 
 ## Gathering frames
 
-Ultra and RT draw each frame a fraction of a pixel aside and blend it into the ones before. That smooths outlines, and turns a few random
+Ultra, RT and Super Ultra draw each frame a fraction of a pixel aside and blend it into the ones before. That smooths outlines, and turns a few random
 samples a frame into soft shadows. Each pixel looks up where its surface was last frame, and the old colour is kept only as far as it fits
 what the new frame shows around that pixel, which stops moving things from leaving trails.
 

@@ -333,7 +333,7 @@ sprites = ["block/*_leaves"]
 # What the surroundings show in (material.wgsl), stone first, then metal.
 [[tags]]
 id = "polished"
-sprites = ["block/polished_*", "block/quartz_block*", "block/smooth_quartz*", "block/obsidian", "block/packed_ice", "block/blue_ice", "block/diamond_block", "block/emerald_block", "block/lapis_block", "block/*_glazed_terracotta", "block/smooth_basalt", "block/purpur_block", "block/sea_lantern"]
+sprites = ["block/polished_*", "block/quartz_block*", "block/obsidian", "block/packed_ice", "block/blue_ice", "block/diamond_block", "block/emerald_block", "block/lapis_block", "block/*_glazed_terracotta", "block/smooth_basalt", "block/purpur_block", "block/sea_lantern"]
 
 [[tags]]
 id = "metal"
