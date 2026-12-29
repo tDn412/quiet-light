@@ -24,9 +24,19 @@ so they are the next to turn off. Turning **Light shafts** and **Glow** to 0 ski
 
 ## Install
 
+0.8.0 is not released yet: build it with `tools/pack.sh`, which writes it to `dist/`.
+
 1. In Horizon, open **Options → Video Settings → Shaders → Open Pack Folder** and put
    `quiet_light-0.8.0.hshader` there.
 2. In **Shader Packs…**, pick **Quiet Light**, then tune it on its options page.
+
+## Documentation
+
+- [Hướng dẫn tiếng Việt](docs/HUONG-DAN.md): installing, every option explained, and common questions, in Vietnamese
+- [Performance](docs/PERFORMANCE.md): what to turn down first, measurements, and the hitch in the coloured lamps pack
+- [How it works](docs/HOW-IT-WORKS.md): the stages, light, water, wind and colour
+- [Developing](docs/DEVELOPING.md): building, testing and changing the pack
+- [Changelog](CHANGELOG.md)
 
 ## Files
 
