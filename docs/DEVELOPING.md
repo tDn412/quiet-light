@@ -2,17 +2,16 @@
 
 ## What you need
 
-- To build: `sh`, `zip` and `sha256sum`.
-- For the tools: Python 3.11 or newer with `wgpu`, `numpy` and, for the preview, `pillow`. Last run with Python 3.13, wgpu 0.33 and numpy 2.5.
+Python 3.11 or newer. Building needs nothing else. The tests need `wgpu` and `numpy`; `tools/make_noise.py` needs `numpy` and `pillow`.
 
 ```sh
 python3 -m venv venv
 venv/bin/pip install wgpu numpy pillow
 ```
 
-Keep the `venv` folder outside the repository, or do not commit it.
+Keep the `venv` folder outside the repository, or do not commit it. Put it on `PATH`: the tools call `python`.
 
-To run the tools on the processor instead of the graphics card, on Linux with Mesa:
+To run the tests on the processor instead of the graphics card, on Linux with Mesa:
 
 ```sh
 export VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/lvp_icd.json
@@ -23,63 +22,64 @@ Unset it before you start the game. With it set, Horizon falls back to OpenGL an
 ## Build
 
 ```sh
-tools/pack.sh         # dist/quiet_light-<version>.hshader
-tools/pack.sh lamps   # dist/quiet_light_lamps-<version>.hshader
+python tools/build.py                    # all four to dist/
+python tools/build.py standard           # one: lite, standard, ultra, rt
+python tools/build.py ultra --dir /tmp/x # as a plain folder, to read what an edition really contains
 ```
 
-The same sources give the same bytes, so the printed SHA-256 can be compared. `README.md`
-is part of the pack, so changing it changes the sum; the files in `docs/` are not.
+The same sources give the same bytes. Lines for some editions only stand between marks:
+
+```wgsl
+//#if ultra rt
+...
+//#else
+...
+//#end
+```
+
+In `src/pack.toml` the marks have no slashes: `#if ultra rt`. The lines are cut, not switched by a constant: Horizon does costly
+work for a name the code can reach, even if it never runs. See [Performance](PERFORMANCE.md#lessons-for-changing-the-pack).
 
 ## Check
 
 ```sh
-python tools/render_test.py
+tools/check.sh             # builds all four and runs the registry's checker (cargo-horizon-mod, on PATH)
+python tools/look_test.py
 python tools/wind_test.py
-python tools/preview.py out.png --time evening --rain 0.5 --set quality=High
 ```
 
-| Tool | What it checks | What it does not |
-| --- | --- | --- |
-| `render_test.py` | colour maths: neutral changes nothing, no broken values at any slider's end | shadows, water, glow, shafts |
-| `wind_test.py` | roots stay put, joined blocks stay joined, nothing moves too far | how the wind looks |
-| `preview.py` | that every stage runs, and roughly how it looks | speed, or the game's exact picture |
+| Tool | What it checks |
+| --- | --- |
+| `check.sh` | that Horizon will accept every edition |
+| `look_test.py` | the colours: neutral changes nothing, no broken value at any slider's end; the sky at every hour: no specks, no jumps |
+| `wind_test.py` | roots stay put, joined blocks stay joined, nothing moves too far |
 
-`preview.py` takes `--time day|evening|night|cave`, `--size`, `--rain`, `--eye x,y,z`, `--look yaw,pitch`, `--clock` and
-`--set option=value ...`.
-
-Horizon's own checker reads a finished pack the way the registry does:
-
-```sh
-cargo horizon-mod check dist/quiet_light-<version>.hshader
-```
-
-None of these replaces a look in the game.
+None of these replaces a look in the game. Look at every edition you touched: noon, sunset, night, rain, by water and under it, a room
+with lamps, the Nether and the End.
 
 ## Common changes
 
 **Add an option.** Add an `[[options]]` entry, put its id in a `[[pages]]` list, and read it with `override <id>` in each
 file that uses it. The default beside `override` should match the manifest. A `choice` arrives as the position in its list, starting from 0.
 
-**Change a lamp's colour.** Edit its `[[lights]]` entry. A lamp takes the first entry that names it, so keep the torches in the list:
-without them they took on a wrong, bluish colour in the coloured pack.
+**Change a lamp's colour.** For lamps in the hand, edit its `[[lights]]` entry. For placed lamps in Ultra and RT, find the lamp's
+`[[materials]]` id in `src/pack.toml` and edit that number in `gives` in `src/before/lamps.wgsl`.
 
 **Make another plant sway.** Add its sprite to the matching `[[materials]]` list: 1 leaves, 2 low plants, 3 and 4 the lower and
 upper halves of tall plants.
 
-**Change something in `lamps.wgsl`.** `tools/pack.sh` edits that file and the manifest by matching text. Build both packs after
-any change to those lines, and check that the lamps pack still calls `block_light_color`.
-
-Read [Performance](PERFORMANCE.md#lessons-for-changing-the-pack) before adding a pass or a texture read.
+**Traps.** `from` is a reserved word. Every file of a stage shares one module, so names must differ. In the sky, material and entity stages
+there is no `linear_sampler`: sample with a texture's own. Do not read components of a `let` bound to a constant vector there: use `var`.
 
 ## Release checklist
 
-1. Raise `version` in `horizon-shaders.toml`, and the file name in `README.md`.
+1. Raise `version` in `src/pack.toml`.
 2. Add the changes to `CHANGELOG.md`.
-3. Run both tests, build both packs, and check both.
-4. Look at them in the game: day, evening, night, a cave, rain, and by water.
+3. Run the three checks above.
+4. Look at all four in the game.
 5. Take new pictures for `images/` if the look has changed.
 
 ## Not tested yet
 
-As of 0.8.0: a coloured light held in the hand in the main pack, long walks, natural caves, the Nether, and any machine other
-than the laptop described in [Performance](PERFORMANCE.md).
+As of 1.0.0: Ultra and RT on a strong graphics card, HDR displays, resource packs with their own water, natural caves on foot, and any
+machine other than the laptop described in [Performance](PERFORMANCE.md).

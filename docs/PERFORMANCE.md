@@ -4,85 +4,61 @@
 
 Change one thing at a time, in this order:
 
-1. **Quality → Low.** Hard shadow edges, no light shafts, and simpler water.
-2. **Shadow distance → 48**, and **Shadow resolution → 1024** if you raised it. The defaults (64 and 1024) are already light.
+1. **Horizon's own resolution scale** to 75%.
+2. **The next lighter edition.**
 3. **Water reflections → off.** They draw part of the world a second time.
-4. **Horizon's own resolution scale** to 75%. This gave the largest gain in the table below.
-5. **Light shafts → 0** and **Glow → 0.** At 0 their passes are skipped altogether.
-6. **Shadows → off.** The largest single saving in the pack, and the largest change to the picture.
+4. **Shadow distance** and **Shadow resolution**, one step down each.
+5. **Light shafts**, **Glow** and **Contact darkness → 0.** At 0 their passes are skipped altogether.
+6. **Shadows → off.** The largest change to the picture.
 
-For even motion, cap the frame rate a little below what the machine reaches. With a 75% scale and a 60 fps cap,
-every frame of the test flight took between 16.7 and 17.2 ms.
+For even motion, cap the frame rate a little below what the machine reaches.
 
 ## Measurements
 
-One machine only: a laptop with Radeon 680M graphics running at about 13 W, Linux, Horizon nightly 0ee5716,
-2880x1666, uncapped, standing still by a lake. Compare rows within a table, not between tables or with another machine.
+One machine only: a laptop with Radeon 680M graphics, Linux, Horizon nightly 0ee5716, 2560x1440, render distance 10, capped at 30 fps,
+standing still by a lake at default options. The cap lets the graphics chip change its clock, so take a difference
+under half a millisecond as none.
 
-**0.7.1 against 0.8.0**, default options, measured one after the other:
-
-| | Frame rate | GPU time per frame |
-| --- | --- | --- |
-| 0.7.1 | 52 fps | 18.6 ms |
-| 0.8.0 | 54 fps | 17.8 ms |
-
-**Resolution scale**, measured with the shadow settings that became the 0.7.1 defaults:
-
-| Scale | Frame rate | GPU time per frame |
-| --- | --- | --- |
-| 100% | 53 fps | 17.9 ms |
-| 75% | 71 fps | 13.2 ms |
-| 60% | 86 fps | 11.0 ms |
-
-**Where the time goes in 0.8.0**, the largest parts of the 17.8 ms:
-
-| Part | Time |
+| Pack | GPU time per frame |
 | --- | --- |
-| World: blocks, with light and shadows applied | 5.7 ms |
-| World after the copy: water and other see-through blocks | 2.1 ms |
-| Look: edge smoothing and colour | 1.9 ms |
-| Shadow map | 1.3 ms |
-| Sky | 1.2 ms |
-| Water mirror | 1.0 to 1.4 ms |
-| Tone mapping (Horizon's own) | 0.6 ms |
-| Glow, first step | 0.5 ms |
+| none | 3.8 ms |
+| Lite | 9.4 ms |
+| 0.8.0 (the version before, its coloured lamps pack) | 12.2 ms |
+| Quiet Light | 14.2 ms |
+| Ultra | 25.9 ms |
+| RT, rays on | 35.7 ms |
 
-## The hitch in the coloured lamps pack
+- Quiet Light costs about 2 ms more than 0.8.0 on this laptop. No single part stands out: cloud shadows, puddles, fog in the sky's
+  colour and wind took between 0.2 and 0.6 ms each when left out one at a time.
+- Ultra and RT are too heavy for a laptop like this one. **Neither has been measured on a strong graphics card yet.**
 
-`quiet_light_lamps` drops one long frame, about 48 to 60 ms on the test laptop, each time the camera crosses 16 blocks.
-The main pack has no such frame at the crossings. Of three test flights at the same speed, two had no long frame at all and one had a
-single stray one of 46.5 ms. A fourth, faster flight had two, the longest 40.5 ms.
-
-The cause is in how Horizon serves the colours. A pack that calls `block_light_color` makes the game rebuild a
-64x64x64 grid of light colours, on the thread that draws, at every 16-block step. In a profile, that rebuild took about
-30 ms of a slow frame, most of it spent getting fresh zeroed memory. The number of lamps does not matter: one entry
-in the lamp list, with none of those lamps in the world, gave the same hitch. A pack cannot work around it except by not asking for the grid.
-
-A faster machine should show a shorter hitch. That has not been measured.
+**No hitch at the 16-block steps.** Flying 40 blocks in 8 seconds across them, no edition had a frame longer than 1.6 times
+the median: at a 40 fps cap the longest was 25.5 ms for Lite and 26.6 ms for Quiet Light; Ultra and RT, capped at 25,
+ran at an even 50 ms a frame.
 
 ## Lessons for changing the pack
 
 What helped:
 
+- **Work out the sky once a frame**, in a `[[before_world]]` pass, and let every stage read it.
+- **Spread the clouds over 16 frames** and show the last finished picture meanwhile.
 - **Use `[[tags]]` rather than `input.material` in the material stage.** Horizon compares `input.material` with every listed
-  sprite, at each pixel. With this pack's plant list that cost 0.7 to 0.9 ms.
-- **Skip work whose result is nothing**: no sunset colour at noon, no glint away from the sun.
+  sprite, at each pixel.
+- **Skip work whose result is nothing**: no glint away from the sun.
 - **Merge passes.** Each full-screen pass reads and writes the whole picture once more.
 
 What costs more than it seems:
 
-- **Naming `opaque_color` or `opaque_depth`** makes Horizon copy the picture before drawing water, about 1.5 ms, even when an
-  option means the code never reads them.
-- **A `[vertex]` stage** turns off Horizon's shadow cache for the pack, even with Wind at 0. That matters only
-  while the camera is still: about 1.4 ms.
-
-What gave no clear gain and was left out: drawing the sky at half size, `textureGather` for depth, leaving the
-shadow test early, linear blending, and Horizon's upscaling anti-aliasing.
+- **Naming `opaque_color` or `opaque_depth`** in code the material can reach makes Horizon copy the picture before drawing water, about
+  1.5 ms, even when an option means the code never runs. Lite is built without the names.
+- **`block_light_color`** stops a frame at every 16-block step while Horizon rebuilds its grid. Ultra spreads lamp colours itself,
+  from `block_at`, whose grid is built off the drawing thread.
+- **A `[vertex]` stage** turns off Horizon's shadow cache for the pack, even with Wind at 0.
+- **`tint`, `shade` and `ao`** make the world load again and take more memory. `shaded_tint` does not.
 
 ## How to measure
 
 - Wait about 10 seconds after loading a pack. Horizon first times two ways of drawing and keeps the faster one.
-- Stand in the same place, at the same time of day and in the same weather. Turn off the frame cap.
+- Stand in the same place, at the same time of day and in the same weather.
 - Run each version more than once, in turn. A laptop that changes its power limit can halve the numbers.
 - Look at the frame-time graph as well as the average: a hitch hardly moves the average.
-- `tools/preview.py` is not a speed test.

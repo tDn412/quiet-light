@@ -70,7 +70,7 @@ fn whole_sky(d: vec3<f32>) -> vec3<f32> {
 // Light from the whole sky on a level surface.
 fn sky_light() -> vec3<f32> {
     let s = max(frame.sun_direction.y, 0.0);
-    var day = (pow(s, 0.55) * vec3<f32>(0.22, 0.46, 1.0) + vec3<f32>(0.095, 0.084, 0.120)) * exp(min(frame.sun_direction.y, 0.0) * 14.0);
+    var day = (pow(s, 0.55) * vec3<f32>(0.22, 0.46, 1.0) + vec3<f32>(0.095, 0.084, 0.120)) * exp(min(frame.sun_direction.y, 0.0) * 9.0);
     day = mix(vec3<f32>(luma(day)), day, 0.45);
     let night = vec3<f32>(0.064, 0.094, 0.160) * (1.0 - smoothstep(-0.25, 0.05, frame.sun_direction.y));
     let c = day * 1.35 + night;

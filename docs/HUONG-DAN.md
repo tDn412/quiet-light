@@ -1,46 +1,48 @@
 # Hướng dẫn sử dụng Quiet Light
 
-Quiet Light là gói shader cho [Horizon](https://playhorizon.dev): thêm bóng nắng, ánh sáng ấm, nước phản chiếu, gió và màu
-sắc tự nhiên. Không cần card đồ họa có ray tracing.
+Quiet Light là gói shader cho [Horizon](https://playhorizon.dev): trời xanh sâu, mây trôi, bóng nắng, hoàng hôn vàng và nước trong màu
+ngọc. Có bốn bản, cùng một phong cách hình ảnh, từ máy yếu đến máy mạnh.
 
 ## Chọn bản nào
 
-| Bản | Đèn đặt trong thế giới | Độ mượt |
+| Bản | Dành cho | Khác nhau ở đâu |
 | --- | --- | --- |
-| **Quiet Light** (nên dùng) | luôn màu ấm | không khựng theo mỗi 16 block |
-| **Quiet Light: coloured lamps** | có màu riêng: lửa linh hồn xanh, redstone đỏ | có thể khựng nhẹ mỗi khi đi qua 16 block |
+| **Quiet Light Lite** | máy yếu, card tích hợp đời cũ | đủ trời, mây, bóng nắng, nước có sóng; không có tia nắng và quầng sáng |
+| **Quiet Light** | laptop khá | thêm bóng mềm, nước trong thấy đáy, phản chiếu cảnh vật, tia nắng, quầng sáng |
+| **Quiet Light Ultra** | card rời mạnh | thêm bóng càng xa càng mềm, sương sớm, góc khuất tối tự nhiên, mỗi loại đèn một màu |
+| **Quiet Light RT** | card có ray tracing | như Ultra, nhưng bóng nắng, phản chiếu và góc khuất được dò bằng tia |
 
-Đèn **cầm trên tay** được thiết kế để có màu riêng ở cả hai bản.
+Chưa chắc thì chọn **Quiet Light**, thấy chậm thì đổi xuống **Lite**.
+
+**Lưu ý cho bản Lite:** viền block sẽ răng cưa cho đến khi bạn bật **TAA** hoặc **FXAA** trong phần đồ họa của game. Hai mục này mặc
+định đang tắt. Ba bản còn lại tự làm mịn viền.
+
+**Lưu ý cho bản RT:** chọn gói xong phải **khởi động lại game** thì ray tracing mới bật.
 
 ## Cài đặt
 
-Bản 0.8.0 chưa phát hành, nên cần tự đóng gói: chạy `tools/pack.sh` (bản chính) hoặc `tools/pack.sh lamps` (bản đèn màu).
-File `.hshader` nằm trong thư mục `dist`.
+Bản 1.0.0 chưa phát hành, nên cần tự đóng gói: chạy `python tools/build.py`. Bốn file `.hshader` nằm trong thư mục `dist`.
 
 1. Trong Horizon, mở **Options → Video Settings → Shaders → Open Pack Folder**.
 2. Chép file `.hshader` vào thư mục vừa mở.
-3. Vào **Shader Packs…**, chọn **Quiet Light**.
+3. Vào **Shader Packs…**, chọn bản muốn dùng.
 
 ## Nếu máy chạy chậm
 
 Thử lần lượt, mỗi lần một mục:
 
-1. **Quality** → Low.
-2. **Shadow distance** → 48, và **Shadow resolution** → 1024 nếu đã tăng lên.
+1. Giảm tỉ lệ độ phân giải của Horizon xuống 75%.
+2. Đổi xuống bản thấp hơn một bậc.
 3. **Water reflections** → tắt.
-4. Giảm tỉ lệ độ phân giải của Horizon xuống 75%.
-5. **Light shafts** và **Glow** → 0.
-6. **Shadows** → tắt. Nhẹ đi nhiều nhất, nhưng hình cũng khác đi nhiều nhất.
+4. **Shadow distance** và **Shadow resolution** → giảm một nấc.
+5. **Light shafts**, **Glow**, **Contact darkness** → 0.
+6. **Shadows** → tắt. Hình khác đi nhiều nhất.
 
 Muốn hình chạy đều, hãy giới hạn fps thấp hơn một chút so với mức máy đạt được.
 
 ## Các tùy chọn
 
-### Chung
-
-| Tùy chọn | Mặc định | Tác dụng |
-| --- | --- | --- |
-| Quality | Medium | Low nhanh nhất: bóng cạnh cứng, không có tia nắng. High mịn hơn |
+Bản nào không có một tính năng thì không hiện mục đó.
 
 ### Ánh sáng và bóng (Light and shadows)
 
@@ -48,19 +50,45 @@ Muốn hình chạy đều, hãy giới hạn fps thấp hơn một chút so v�
 | --- | --- | --- |
 | Shadows | bật | bóng từ mặt trời và mặt trăng |
 | Mob shadows | bật | sinh vật và người chơi cũng có bóng |
-| Shadow strength | 0.85 | độ đậm của bóng; 0 là ánh sáng gốc của game |
 | Shadow softness | 1.0 | độ nhòe của viền bóng |
-| Shadow resolution | 1024 | cao hơn thì bóng nét hơn nhưng chậm hơn |
-| Shadow distance | 64 | bóng hiện xa bao nhiêu block |
+| Shadow resolution | 1024 (Ultra, RT: 2048) | cao hơn thì bóng nét hơn nhưng chậm hơn |
+| Shadow distance | Lite 48, bản thường 64, Ultra và RT 128 | bóng hiện xa bao nhiêu block |
+| Cloud shadows | bật | mây che nắng trên mặt đất |
+| Lamp light | 1.0 | đuốc và đèn sáng cỡ nào |
 | Coloured light | 0.8 | mức màu riêng của đèn; 0 là mọi đèn đều ấm như nhau |
-| Smooth edges | bật | làm mịn răng cưa ở viền, giữ nét hoa văn của block |
-| Light shafts | 0.5 | tia nắng xuyên qua cây và cửa sổ |
-| Glow | 0.4 | quầng sáng quanh vật sáng |
-| Sunset colour | 0.7 | độ vàng của trời khi mặt trời thấp |
-| Water | bật | sóng, ánh nắng lấp lánh, nước trong ở chỗ nông và sẫm ở chỗ sâu |
-| Water reflections | bật | mặt nước phản chiếu cảnh vật; khá nặng |
 | Wind | 1.0 | lá và cây cỏ đung đưa; 0 là đứng yên |
 | Wet ground | bật | mưa làm đất sẫm lại và có vũng nước |
+
+### Bầu trời (Sky)
+
+| Tùy chọn | Mặc định | Tác dụng |
+| --- | --- | --- |
+| Clouds | Quiet Light | mây mềm của gói, mây gốc của Minecraft, hoặc không mây |
+| Cloud cover | 0.45 | trời nhiều hay ít mây |
+| Stars | 1.0 | độ sáng của sao |
+| Sun size | 1.0 | mặt trời to hay nhỏ |
+| Sunset colour | 1.0 | màu hoàng hôn đậm hay nhạt |
+| Deep sky | 1.0 | độ xanh sâu trên đỉnh đầu |
+| Haze | 1.0 | cảnh xa mờ vào màu trời nhanh hay chậm |
+
+### Nước (Water)
+
+| Tùy chọn | Mặc định | Tác dụng |
+| --- | --- | --- |
+| Waves | 1.0 | độ cao của sóng; 0 là nước phẳng của game gốc |
+| Water clarity | 1.0 | nhìn sâu xuống nước được bao nhiêu |
+| Water reflections | bật | mặt nước phản chiếu cảnh vật; khá nặng |
+
+### Hiệu ứng (Effects)
+
+| Tùy chọn | Mặc định | Tác dụng |
+| --- | --- | --- |
+| Light shafts | 0.5 | tia nắng xuyên qua cây và cửa sổ |
+| Mist | 1.0 | sương sớm và chiều trên đất thấp (Ultra, RT) |
+| Glow | 0.4 | quầng sáng quanh đèn, dung nham |
+| Contact darkness | 0.8 | tối nhẹ ở góc và chân vật (Ultra, RT) |
+| Sharpness | 0.4 | độ nét của hình (Ultra, RT) |
+| Smooth edges | bật | làm mịn răng cưa ở viền (bản thường) |
 
 ### Màu sắc (Colour)
 
@@ -68,21 +96,22 @@ Muốn hình chạy đều, hãy giới hạn fps thấp hơn một chút so v�
 | --- | --- | --- |
 | Exposure | 0 | sáng hoặc tối toàn hình |
 | Temperature | 0 | kéo phải ấm hơn, kéo trái lạnh hơn |
-| Tint | 0 | kéo trái ngả xanh lá, kéo phải ngả hồng tím |
-| Contrast | 1.08 | độ tương phản; 1.0 là trung tính |
-| Vibrance | 0.15 | làm tươi những màu nhạt |
-| Saturation | 1.05 | độ đậm màu chung; 1.0 là như game gốc |
-| Vignette | 0.25 | làm tối bốn góc |
-| Grain | 0 | hạt nhiễu kiểu phim |
+| Contrast | 1.06 | độ tương phản; 1.0 là trung tính |
+| Vibrance | 0.22 | làm tươi những màu nhạt |
+| Saturation | 1.1 | độ đậm màu chung; muốn dịu hơn thì kéo về 1.0 |
+| Vignette | 0 | làm tối thêm bốn góc (game đã có sẵn một lớp tối góc riêng) |
 
 ## Câu hỏi thường gặp
 
-**Vì sao bản đèn màu bị khựng?** Để biết màu của các đèn đặt gần bạn, Horizon phải tính lại cả một vùng sau mỗi 16 block và
-hình dừng lại chờ. Việc này nằm trong Horizon nên gói shader không tự sửa được. Dùng bản chính là hết.
-
 **Vì sao vừa đổi shader thì fps lên xuống?** Horizon tự thử hai cách vẽ rồi giữ cách nhanh hơn. Hãy đợi khoảng 10 giây.
 
-**Vì sao có hồ không phản chiếu cảnh vật?** Tấm gương nước chỉ đúng với một độ cao. Nước ở độ cao khác chỉ phản chiếu bầu trời.
+**Vì sao có hồ không phản chiếu cảnh vật?** Tấm gương nước chỉ đúng với một độ cao. Ở Lite, nước chỉ phản chiếu bầu trời. Ở bản
+thường, nước ở độ cao khác cũng vậy. Ultra và RT phản chiếu được cả ở đó.
+
+**Vì sao đèn đặt trong nhà ở bản thường toàn màu vàng ấm?** Đọc màu của đèn đặt trong thế giới tốn sức máy, nên chỉ Ultra và RT làm
+việc này. Đèn cầm trên tay có màu riêng ở mọi bản.
+
+**Bản đèn màu `quiet_light_lamps` đâu rồi?** Ultra thay cho nó.
 
 Tài liệu kỹ thuật bằng tiếng Anh: [cách hoạt động](HOW-IT-WORKS.md), [hiệu năng](PERFORMANCE.md),
 [phát triển](DEVELOPING.md), [lịch sử thay đổi](../CHANGELOG.md).

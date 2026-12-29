@@ -2,6 +2,19 @@
 
 Only 0.1.0 has been released. The later versions are development steps on the way to the next release.
 
+## 1.0.0 (not released)
+
+- **Four editions of one look**: Quiet Light Lite, Quiet Light, Quiet Light Ultra and Quiet Light RT.
+- **New sky**: a real atmosphere's colours, soft drifting clouds that shade the land, a round sun, a moon with phases, stars.
+- **New light**: sun, moon, sky and lamps are made anew in the Overworld. Colours are fresher, and nights and shade easier to see in.
+- **New water**: turquoise shallows, moving light on the bottom, and a clear view under water.
+- Fog takes the sky's own colour, so far land fades into the sky behind it.
+- Ultra: shadows that soften with distance, contact darkness, morning mist, a wide glow, colours for every lamp without a hitch, and
+  frames gathered into smooth edges.
+- RT: traced sun shadows, water reflections and contact darkness.
+- The second pack, `quiet_light_lamps`, ends. Ultra takes its place.
+- The Quality, Shadow strength, Tint and Grain options are gone. Choose an edition instead of a quality.
+
 ## 0.8.0 (2026-12-28)
 
 - **Fixed a hitch every 16 blocks.** The main pack no longer reads Horizon's grid of placed lamp colours.

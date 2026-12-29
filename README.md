@@ -1,55 +1,55 @@
 # Quiet Light
 
-Sun and moon shadows, warm light and a natural colour grade for
-[Horizon](https://playhorizon.dev), written for shader API 0.2. No ray tracing needed.
+Vibrant light for [Horizon](https://playhorizon.dev): deep blue skies with drifting clouds, sun shadows, golden evenings and
+clear turquoise water. One look in four editions, from old laptops to ray tracing. Written for shader API 0.2.
 
 ![Day: off and on](https://raw.githubusercontent.com/tDn412/quiet-light/main/images/day.jpg)
 ![Evening: off and on](https://raw.githubusercontent.com/tDn412/quiet-light/main/images/evening.jpg)
+![Ultra: a lake, and coloured lamps](https://raw.githubusercontent.com/tDn412/quiet-light/main/images/water-lamps.jpg)
 
-*In-game screenshots, default settings.*
+*In-game screenshots of Quiet Light Ultra, default settings. Left of each of the first two: without a pack.*
 
-- **Shadows** from the sun and the moon, cast by blocks and mobs, with soft edges
-- **Warm sunlight**, cool shade, and torches that keep their light inside a shadow
-- **Coloured light** in your hand: a soul torch glows blue, a redstone torch red. Lamps you place are warm;
-  a second pack, `quiet_light_lamps`, colours those too but hitches every 16 blocks (see `lamps.wgsl`)
-- **Smooth edges** on outlines, while block textures stay sharp
-- **Light shafts**, a soft **glow**, and a golden sky around a low sun
-- **Water** that mirrors the land and the sky, with waves and sun glints, clear in the shallows and dark in the deep
-- **Wind** in leaves, grass and flowers; softer rain and snow, and wet ground with puddles
-- **Colour**: exposure, white balance, contrast, vibrance, saturation, vignette, film grain
+## Which edition
 
-Every part has its own option. If it runs slowly, set **Quality** to Low, then lower **Shadow resolution** and
-**Shadow distance**. **Water reflections** draw part of the world twice,
-so they are the next to turn off. Turning **Light shafts** and **Glow** to 0 skips their passes altogether.
+| | Lite | Quiet Light | Ultra | RT |
+| --- | --- | --- | --- | --- |
+| Meant for | old and integrated graphics | a good laptop | a strong graphics card | a card with ray tracing |
+| Sky, clouds, stars, colours, wind, rain | yes | yes | yes, finer clouds | as Ultra |
+| Sun and moon shadows | sharp | soft | softer the farther they fall | traced |
+| Water | waves, sky and sun in it | + clear depth, the land mirrored | + mirrors what is on screen | + traced mirror |
+| Light shafts and glow | | yes | wider, with morning mist | as Ultra |
+| Contact darkness | | | yes | traced |
+| Coloured lamps | in your hand | in your hand | everywhere | everywhere |
+| Smooth edges | turn on the game's TAA or FXAA | built in | built in, over several frames | as Ultra |
+
+Not sure? Take **Quiet Light**, and go down to **Lite** if it runs slowly. RT falls back to Ultra's shadows and
+reflections on a card without ray tracing, but not to Ultra's contact darkness: choose Ultra there.
 
 ## Install
 
-0.8.0 is not released yet: build it with `tools/pack.sh`, which writes it to `dist/`.
+1.0.0 is not released yet: build it with `python tools/build.py`, which writes the four packs to `dist/`.
 
-1. In Horizon, open **Options → Video Settings → Shaders → Open Pack Folder** and put
-   `quiet_light-0.8.0.hshader` there.
-2. In **Shader Packs…**, pick **Quiet Light**, then tune it on its options page.
+1. In Horizon, open **Options → Video Settings → Shaders → Open Pack Folder** and put a `.hshader` there.
+2. In **Shader Packs…**, pick it, then tune it on its options page.
+3. For RT, restart the game after picking it: Horizon turns ray tracing on only at the start.
 
 ## Documentation
 
-- [Hướng dẫn tiếng Việt](docs/HUONG-DAN.md): installing, every option explained, and common questions, in Vietnamese
-- [Performance](docs/PERFORMANCE.md): what to turn down first, measurements, and the hitch in the coloured lamps pack
-- [How it works](docs/HOW-IT-WORKS.md): the stages, light, water, wind and colour
+- [Hướng dẫn tiếng Việt](docs/HUONG-DAN.md): choosing an edition, every option, and common questions, in Vietnamese
+- [Performance](docs/PERFORMANCE.md): what to turn down first, and measurements
+- [How it works](docs/HOW-IT-WORKS.md): sky, clouds, light, water, and how frames are gathered
 - [Developing](docs/DEVELOPING.md): building, testing and changing the pack
 - [Changelog](CHANGELOG.md)
 
-## Files
+## Thanks
 
-| File | What it does |
-| --- | --- |
-| `horizon-shaders.toml` | the manifest: stages, passes and options |
-| `common.wgsl` | colour helpers and the colour of the sun and the moon |
-| `lighting.wgsl` | shadows and directional light, for blocks and mobs |
-| `lamps.wgsl` | coloured lamps: none in the main pack, `tools/pack.sh lamps` packs the version with them |
-| `material.wgsl`, `entity.wgsl`, `sky.wgsl` | blocks and water, mobs and items, the sky |
-| `vertex.wgsl`, `weather.wgsl` | wind, rain and snow |
-| `post/` | smooth edges, light shafts, glow, and the colour grade |
-| `tools/pack.sh` | builds the `.hshader` |
-| `tools/render_test.py` | checks the colour pass on the GPU (needs `wgpu`, `numpy`) |
-| `tools/wind_test.py` | checks that the wind tears nothing apart |
-| `tools/preview.py` | draws a small block scene with the pack's own code, without the game |
+All code here is written for this pack. It stands on published ideas:
+
+- The sky's formula is fitted to an atmosphere model after Sébastien Hillaire, *A Scalable and Production Ready Sky and Atmosphere
+  Rendering Technique* (2020).
+- Edge smoothing follows the idea of FXAA by Timothy Lottes (NVIDIA).
+- Shadows that soften with distance follow Randima Fernando, *Percentage-Closer Soft Shadows* (2005).
+- Gathering frames follows Brian Karis, *High Quality Temporal Supersampling* (2014).
+- The interleaved noise is Jorge Jimenez's (2014), and the small hashes are Dave Hoskins's.
+
+MIT licence.
