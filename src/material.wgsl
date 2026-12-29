@@ -43,7 +43,7 @@ fn material(input: MaterialInput) -> Surface {
     let soft = up || (input.tags & LEAF_TAG) != 0u;
     if frame.has_ray_tracing == 1u && frame.dimension == 0 && input.light.y > 0.02 && (soft || dot(face, frame.light_direction) > 0.0)
         && length(input.position) < min(frame.ray_distance, 128.0) && beam_color().g > 0.0005 {
-        sun_seen = trace_sun(input.position, face, select(0.0, 0.06, soft));
+        sun_seen = trace_sun(input.position, face, select(select(0.0, 0.08, soft), 0.6, up));
     }
 //#end
     if input.fluid == 1u && water_waves > 0.0 && input.normal.y > 0.7 && frame.eye_in == 0u {

@@ -7,7 +7,8 @@ fn trace_sun(position: vec3<f32>, normal: vec3<f32>, lift: f32) -> f32 {
     let l = frame.light_direction;
     let side = normalize(cross(l, vec3<f32>(0.0, 0.31, 0.95)));
     let way = normalize(l + side * spot.x + cross(l, side) * spot.y);
-    let start = position + normal * (0.006 + lift + 0.0006 * length(position));
+    // `lift` blocks toward the light: past the leaf or the plant itself, which the wind moves and the rays don't see move.
+    let start = position + normal * (0.006 + 0.0006 * length(position)) + l * lift;
     return select(1.0, 0.0, trace_any_layers(start, way, 160.0, RAY_SOLID | RAY_ENTITY));
 }
 

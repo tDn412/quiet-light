@@ -1,9 +1,9 @@
-"""Checks vertex.wgsl: roots stay put, the halves of a tall plant stay joined, nothing moves far,
+"""Checks src/vertex.wgsl: roots stay put, the halves of a tall plant stay joined, nothing moves far,
 and other blocks do not move at all. Needs wgpu and numpy."""
 import os, re, sys
 import numpy as np, wgpu
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
-src = open(os.path.join(ROOT, 'vertex.wgsl')).read()
+src = open(os.path.join(ROOT, 'src', 'vertex.wgsl')).read()
 N = 4096
 code = '''
 struct Frame { camera_position: vec3<f32>, time: f32, rain: f32, thunder: f32, dimension: i32 };
