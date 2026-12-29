@@ -14,6 +14,10 @@ fn trace_sun(position: vec3<f32>, normal: vec3<f32>, lift: f32) -> f32 {
     return select(1.0, 0.0, trace_any_layers(start, way, 160.0, select(RAY_SOLID, RAY_SOLID | RAY_ENTITY, mob_shadows)));
 }
 
+//#if super
+var<private> plain_light: vec3<f32>; // the Nether's and the End's own light, for what a mirror shows there
+//#end
+
 // What the water mirrors in direction `way`: rgb its light, a whether anything is there.
 fn trace_mirror(position: vec3<f32>, way: vec3<f32>) -> vec4<f32> {
     let hit = trace_layers(position + vec3<f32>(0.0, 0.01, 0.0), way, 192.0, RAY_SOLID | RAY_ENTITY);
@@ -29,7 +33,13 @@ fn trace_mirror(position: vec3<f32>, way: vec3<f32>) -> vec4<f32> {
     l.around = (sky_light() + beam_color() * 0.085) * pow(level.y, 1.25) + vec3<f32>(1.36, 0.94, 0.52) * (pow(level.x, 1.35) * 1.15 * lamp_light) + vec3<f32>(0.01);
 //#if super
     let there = hit.position + hit.normal * 0.02;
-    l.around = sky_light() * (pow(level.y, 1.25) * f32(frame.dimension == 0)) + vec3<f32>(1.36, 0.94, 0.52) * (pow(level.x, 1.35) * 1.0 * lamp_light) + bounced(there, hit.normal) * bounce_light + vec3<f32>(0.01);
+    let lamp = lamp_color(vec3<f32>(0.0), there + hit.normal * 0.5) * (pow(level.x, 1.35) * lamp_light);
+    l.around = sky_light() * pow(level.y, 1.25) + lamp + vec3<f32>(0.01);
+    if frame.dimension != 0 {
+        // As `light_at` does it, with the light vanilla has where the mirror is.
+        l.around = mix(plain_light, max(plain_light * 0.45, lamp), smoothstep(0.0, 0.6, level.x) * 0.75);
+    }
+    l.around += bounced(there, hit.normal) * bounce_light;
     let facing = dot(hit.normal, frame.light_direction);
     if facing > 0.0 && hit.light.y > 0.05 && frame.dimension == 0 {
         l.beam = beam_color() * (facing * select(1.0, 0.0, trace_any(there, frame.light_direction, 160.0)));
@@ -54,15 +64,16 @@ fn lamp_hue_of(color: vec3<f32>) -> vec3<f32> {
 
 const PICKS: i32 = 4;
 
-// The light of the lamps around a point, each behind what stands in its way. The four that give most are looked at
-// with a ray each; how much a ray may take away fades out toward the fifth, so nothing jumps where two trade places.
+// The light of the lamps around a point, each behind what stands in its way. As in vanilla the strongest rules and the
+// rest add little: ten lanterns are not ten times as bright. The four that give most get a ray each; what a ray counts for
+// fades out toward the fifth, so nothing jumps where two trade places. Lamps past the fourth are taken to be as hidden as those.
 // w: how far to trust it. Where vanilla has light that no lamp in the list explains (lava, lamps far off), it falls to 0.
 fn lamps_traced(position: vec3<f32>, normal: vec3<f32>, plant: bool, level: f32, held: vec3<f32>) -> vec4<f32> {
     var much: array<f32, 5>;
     var place: array<vec3<f32>, 5>;
-    var light: array<vec3<f32>, 5>;
+    var hue: array<vec3<f32>, 5>;
     var carried: array<bool, 5>;
-    var all = vec3<f32>(0.0);
+    var all = 0.0;
     var best = 0.0;
     let near = ray_lights_near(position + normal * 0.1);
     let count = i32(min(near.y, 24u));
@@ -76,54 +87,52 @@ fn lamps_traced(position: vec3<f32>, normal: vec3<f32>, plant: bool, level: f32,
             let d = frame.dynamic_lights[i - count];
             at = d.xyz;
             strength = d.w;
-            color = lamp_hue_of(held);
+            color = held;
         } else {
             let lamp = ray_light(ray_light_at(near.x + u32(i)));
             at = lamp.position;
             strength = lamp.level;
-            color = lamp_hue_of(gives(lamp.material));
+            color = gives(lamp.material);
         }
         let to = at - position;
-        let steps = abs(to.x) + abs(to.y) + abs(to.z);
-        best = max(best, (strength - steps) / 15.0);
+        best = max(best, (strength - abs(to.x) - abs(to.y) - abs(to.z)) / 15.0);
         let away = length(to);
-        let power = lamp_power(strength, max(away - 0.5, 0.0));
-        if power <= 0.0 {
-            continue;
-        }
-        var angle = 0.65;
+        var angle = 0.8;
         if !plant {
             let c = dot(normal, to) / max(away, 1e-3);
-            // Light from the side counts a little more than its angle says: a lamp stands on the ground it lights.
-            angle = smoothstep(-0.02, 0.10, c) * (0.38 + 0.62 * max(c, 0.0));
+            // Light from the side counts for more than its angle says: a lamp stands on the ground it lights.
+            angle = smoothstep(-0.02, 0.10, c) * (0.60 + 0.50 * max(c, 0.0));
         }
-        let give = color * (power * angle);
-        let m = power * angle;
+        let m = lamp_power(strength, max(away - 0.5, 0.0)) * angle;
         if m <= 0.0 {
             continue;
         }
-        all += give;
+        all += m;
         // Keep the five strongest, strongest first.
-        var k = 4;
         if m > much[4] {
+            var k = 4;
             while k > 0 && much[max(k - 1, 0)] < m {
                 much[k] = much[k - 1];
                 place[k] = place[k - 1];
-                light[k] = light[k - 1];
+                hue[k] = hue[k - 1];
                 carried[k] = carried[k - 1];
                 k--;
             }
             much[k] = m;
             place[k] = at;
-            light[k] = give;
+            hue[k] = color;
             carried[k] = mine;
         }
     }
     let start = position + normal * (0.01 + 0.0006 * length(position));
+    var seen = vec3<f32>(0.0);
+    var asked = 0.0;
     for (var k = 0; k < PICKS; k++) {
         if much[k] <= 0.002 {
             break;
         }
+        let part = much[k] - 0.9 * much[4];
+        asked += part;
         // A flame is about a quarter of a block wide: the edge of its shadow is soft.
         let spot = disc((k * 3 + i32(grain * 61.0)) % 8, 8) * 0.13;
         let to = place[k] + vec3<f32>(spot.x, spot.x * 0.4 - spot.y * 0.6, spot.y) - start;
@@ -131,11 +140,12 @@ fn lamps_traced(position: vec3<f32>, normal: vec3<f32>, plant: bool, level: f32,
         let way = to / max(away, 1e-3);
         // Up to where the lamp's own block begins.
         let long = away - select(0.52, 0.1, carried[k]) / max(abs(way.x), max(abs(way.y), abs(way.z))) - 0.02;
-        if long > 0.02 && trace_any_layers(start, way, long, select(RAY_SOLID | RAY_ENTITY, RAY_SOLID, carried[k] || !mob_shadows)) {
-            all -= light[k] * sat1(3.0 * (much[k] - much[4]) / much[k]);
+        if long <= 0.02 || !trace_any_layers(start, way, long, select(RAY_SOLID | RAY_ENTITY, RAY_SOLID, carried[k] || !mob_shadows)) {
+            seen += lamp_hue_of(hue[k]) * part;
         }
     }
+    let light = seen * (min(all, 1.3 * much[0]) / max(asked, 1e-4));
     let trust = (1.0 - smoothstep(0.07, 0.22, level - best)) * (1.0 - smoothstep(48.0, 60.0, length(position)));
-    return vec4<f32>(max(all, vec3<f32>(0.0)), trust);
+    return vec4<f32>(light, trust);
 }
 //#end

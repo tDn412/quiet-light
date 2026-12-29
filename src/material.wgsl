@@ -32,7 +32,14 @@ fn soak(input: MaterialInput, dry: vec3<f32>) -> vec3<f32> {
     if frame.has_ray_tracing == 1u {
         mirror_much = mirror_share(-view.y) * (0.10 * rain + 0.75 * puddle) + 0.05 * puddle;
         mirror_turn = turned;
-        return dry * (1.0 - 0.28 * rain - 0.22 * puddle);
+        let wet = dry * (1.0 - 0.28 * rain - 0.22 * puddle);
+        // Past the mirrors' reach the sky alone, as in the other editions.
+        let far = smoothstep(72.0, 96.0, away);
+        if far <= 0.0 {
+            return wet;
+        }
+        let up = reflect(view, turned);
+        return mix(wet, sky_and_clouds(vec3<f32>(up.x, abs(up.y), up.z)), mirror_much * far);
     }
 //#end
     let r = reflect(view, turned);
@@ -70,6 +77,9 @@ fn material(input: MaterialInput) -> Surface {
         let w = water(input);
         return Surface(vec4<f32>(fogged(w.rgb, input.position, input.light.y), w.a));
     }
+//#if super
+    plain_light = input.lightmap * 1.3;
+//#end
     // Crossed plants have slanted normals that turn with the camera: light them as if from above.
     let axis = max(abs(input.normal.x), max(abs(input.normal.y), abs(input.normal.z)));
     let plant = axis < 0.9 && input.fluid == 0u;

@@ -54,21 +54,22 @@ The Nether and the End keep vanilla's light, a little brighter and with warm lam
 the edge with the distance to it. RT sends one ray toward a random spot on the sun's disc.
 
 **Lamp colours** from Ultra up live in a grid of 64 blocks a side. Each frame a cell takes the strongest colour of its six neighbours, a
-little weaker, so colour spreads one block a frame. Only the hue is used; brightness stays vanilla's, so a colour that leaks through
+little weaker, so colour spreads one block a frame. Only the hue is used; brightness stays vanilla's (Super Ultra: see below), so a colour that leaks through
 a wall does not show as light.
 
 ## Super Ultra: light that bounces, lamps with shadows, mirrors
 
-Everything in RT, and three more things done with rays. Without ray tracing they are left out, and the picture is Ultra's.
+Everything in RT, and three more things done with rays. Without ray tracing they are left out, and the picture is Ultra's,
+except that water then mirrors only what is on screen.
 
 **Bounced light.** Around the camera stands a grid of light probes, one a block, 128x64x128, each tied to its place in the world. A probe
 holds the light that arrives on six faces, as six numbers of 32 bits. Each frame an eighth of the probes sends eight rays each. What a ray meets
 gives back its colour times the light there: sky, sun (one more ray), lamps, and what the probes already hold, so light bounces on and on.
-A probe goes through the same 64 directions again and again, which keeps its light still. One inside a solid block counts for nothing.
+A probe goes through the same 64 directions again and again, which keeps its light still. One inside a block counts for nothing.
 The probes hold bounced light only: a ray that meets nothing adds nothing, because sky light still comes from vanilla's level as in the
 other editions. That keeps the brightness close to theirs. Past about 50 blocks sideways and 25 up or down it fades into Ultra's light.
 
-**Lamps.** Horizon lists the lamps near each point. The four that would give most get a ray each. What a ray may take away fades out toward the
+**Lamps.** Horizon lists the lamps near each point. As in vanilla the strongest rules, and the others together add no more than a third. The four that would give most get a ray each. What a ray may take away fades out toward the
 fifth lamp's share, so nothing jumps where two lamps trade places. A seventh of vanilla's lamp light always stays, so no lit corner
 goes black, and where vanilla has light that no listed lamp explains, such as beside lava, vanilla's is used.
 

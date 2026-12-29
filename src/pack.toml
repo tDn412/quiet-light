@@ -84,6 +84,9 @@ sun_path_rotation = 25.0
 
 [material]
 file = "material.wgsl"
+#if super
+translucent_coverage = "pack" # clear glass has a mirror too
+#end
 #if rt
 #if super
 files = ["cloud_shape.wgsl", "sky_read.wgsl", "lamp_hues.wgsl", "gi.wgsl", "lighting.wgsl", "rays.wgsl", "water.wgsl"]
@@ -223,7 +226,7 @@ files = ["cloud_shape.wgsl", "sky_read.wgsl", "gi.wgsl"]
 name = "Bounced light"
 dispatch = [128, 64, 16]
 workgroup = [4, 4, 4]
-reads = ["skymap", "clouds"]
+reads = ["skymap", "clouds", "lamps"]
 writes = ["probes"]
 #end
 
@@ -554,7 +557,11 @@ items = ["exposure", "temperature", "contrast", "vibrance", "saturation", "vigne
 [[options]]
 id = "shadows"
 name = "Shadows"
+#if super
+description = "Shadows from the sun, the moon and lamps. Off is fastest."
+#else
 description = "Shadows from the sun and the moon. Off is fastest."
+#end
 type = "bool"
 default = true
 
@@ -780,7 +787,11 @@ step = 0.1
 [[options]]
 id = "reflections"
 name = "Water reflections"
+#if super
+description = "Land and buildings mirrored in water."
+#else
 description = "Land and buildings mirrored in water. Draws part of the world twice: turn it off for speed."
+#end
 type = "bool"
 default = true
 

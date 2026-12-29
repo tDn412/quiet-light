@@ -19,7 +19,7 @@ Chưa chắc thì chọn **Quiet Light**, thấy chậm thì đổi xuống **Li
 định đang tắt. Bốn bản còn lại tự làm mịn viền.
 
 **Lưu ý cho bản RT và Super Ultra:** chọn gói xong phải **khởi động lại game** thì ray tracing mới bật. Card không có ray tracing thì
-hai bản này trông như Ultra.
+hai bản này trông như Ultra (riêng Super Ultra khi đó nước chỉ soi được những gì đang thấy trên màn hình).
 
 **Bản Super Ultra chưa được chạy thử trên card RTX 40.** Nó được làm và kiểm tra trên laptop: hình đúng, nhưng laptop quá yếu để chơi. Nếu
 máy bạn thấy chậm thì đổi xuống **RT**.

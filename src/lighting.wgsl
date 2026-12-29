@@ -220,7 +220,7 @@ fn light_at(position: vec3<f32>, normal: vec3<f32>, facing: f32, light: vec2<f32
     // Light thrown up from sunlit ground, on what stands in the open.
 //#if super
     let far = abs(position);
-    let near = (1.0 - smoothstep(48.0, 61.0, max(far.x, far.z))) * (1.0 - smoothstep(22.0, 29.0, far.y)) * f32(frame.has_ray_tracing);
+    let near = (1.0 - smoothstep(48.0, 61.0, max(far.x, far.z))) * (1.0 - smoothstep(22.0, 29.0, far.y)) * f32(frame.has_ray_tracing) * min(bounce_light, 1.0);
     out.around += back + beam * (0.085 * open * (1.0 - near)) * vec3<f32>(1.0, 0.95, 0.80);
 //#else
     out.around += beam * (0.085 * open) * vec3<f32>(1.0, 0.95, 0.80);

@@ -8,6 +8,11 @@ const PROBE_NONE: u32 = 0xffffffffu; // inside a block: no light to tell of
 fn probe_slot(w: vec3<i32>) -> u32 {
     return (u32(w.x & 127) + u32(w.y & 63) * 128u + u32(w.z & 127) * 8192u) * 8u;
 }
+// Which stretch of the world the numbers in a slot are from; never 0.
+fn probe_place(w: vec3<i32>) -> u32 {
+    let g = vec3<u32>((w >> vec3<u32>(7u, 6u, 7u)) & vec3<i32>(1023));
+    return (g.x | (g.y << 10u) | (g.z << 20u)) + 1u;
+}
 fn fold(c: vec3<f32>) -> u32 {
     let top = max(c.r, max(c.g, c.b));
     if !(top > 1e-5) {
@@ -39,12 +44,10 @@ fn bounced(position: vec3<f32>, normal: vec3<f32>) -> vec3<f32> {
     for (var i = 0; i < 8; i++) {
         let o = vec3<i32>(i & 1, (i >> 1u) & 1, i >> 2u);
         let part = select(vec3<f32>(1.0) - f, f, o == vec3<i32>(1));
-        let much = part.x * part.y * part.z;
-        if much < 0.002 {
-            continue;
-        }
+        // Never quite nothing: in the middle of a floor tile a fence stands on, the cells beside it still count.
+        let much = max(part.x * part.y * part.z, 0.0005);
         let at = probe_slot(w + o);
-        if probes[at] == PROBE_NONE {
+        if probes[at] == PROBE_NONE || probes[at + 6u] != probe_place(w + o) {
             continue;
         }
         var c = vec3<f32>(0.0);
@@ -60,5 +63,5 @@ fn bounced(position: vec3<f32>, normal: vec3<f32>) -> vec3<f32> {
         sum += c * much;
         total += much;
     }
-    return sum / max(total, 0.05) * fade;
+    return sum / max(total, 0.0005) * fade;
 }
