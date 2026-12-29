@@ -19,7 +19,7 @@ fn wind_at(p: vec3<f32>) -> vec2<f32> {
 
 fn vertex(input: VertexInput) -> vec3<f32> {
     let kind = input.material;
-    if wind <= 0.0 || kind == 0u || kind > TALL_UPPER || frame.dimension != 0 {
+    if wind <= 0.0 || kind == 0u || kind > TALL_UPPER {
         return input.position;
     }
     // Far off it would only shimmer.

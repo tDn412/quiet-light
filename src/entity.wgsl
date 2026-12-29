@@ -1,0 +1,32 @@
+// Mobs, chests, items and particles: under the same light as the blocks.
+fn entity(input: EntityInput) -> Surface {
+    let base = input.albedo.rgb * input.tint.rgb * input.shade;
+    // Vanilla lays the hurt flash over the surface in display gamma, before the light.
+    var color = base;
+    if input.overlay.a > 0.0 {
+        color = to_linear(mix(to_display(base), to_display(input.overlay.rgb), input.overlay.a));
+    }
+    let alpha = input.albedo.a * input.tint.a;
+    if input.full_light && input.kind != 3u && frame.light_direction.y >= 0.0 && input.light.x > 0.99 {
+        // Eyes and glowing layers.
+        return Surface(vec4<f32>(fogged(color * 1.5, input.position, input.light.y), alpha));
+    }
+    if input.kind == 4u {
+        // Particles have no surface to shade.
+        let level = light_curve(input.light);
+        let light = select(input.lightmap, (sky_light() + beam_color() * 0.45) * pow(level.y, 1.5) + lamp_color(input.colored_light) * pow(level.x, 1.35) * 1.15 + vec3<f32>(0.01), frame.dimension == 0);
+        return Surface(vec4<f32>(fogged(color * light, input.position, input.light.y), alpha));
+    }
+    // Vanilla shades mobs by two lamps of its own; the beam brings its own shape.
+    let hand = input.kind == 3u;
+    let normal = select(input.normal, vec3<f32>(0.0, 1.0, 0.0), hand);
+    let facing = select(max(dot(normal, frame.light_direction), 0.0), 0.75, hand);
+    let l = light_at(select(input.position, vec3<f32>(0.0, -0.2, 0.0), hand), normal, facing, input.light, input.colored_light, input.lightmap);
+    let bare = color / max(input.shade, 0.35);
+    color = min(bare, vec3<f32>(1.0)) * l.beam * 0.92 + color * l.around;
+    if hand {
+        // Horizon draws the hand over the finished picture: it takes the look here.
+        return Surface(vec4<f32>(to_linear(look(color, 1.0)), alpha));
+    }
+    return Surface(vec4<f32>(fogged(color, input.position, input.light.y), alpha));
+}

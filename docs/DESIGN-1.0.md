@@ -18,24 +18,25 @@ editions, from weak to strong machines, built from one source tree. The name Qui
 | Glow | no | yes | wide, two sizes | as Ultra |
 | Edge smoothing | the player's own TAA, FXAA, upscaling (no `[[post]]`) | in the last pass | own temporal pass with `[frame] jitter` | as Ultra |
 | Contact darkness | vanilla's | vanilla's | + screen space, half size | + traced |
-| Lamp colours | held lamps | held lamps | every lamp, flood filled on the graphics card | as Ultra |
+| Lamp colours | held lamps | held lamps | hue of every lamp, flood filled on the graphics card; brightness stays vanilla's | as Ultra |
 
 `quiet_light_lamps` (0.8.0's second pack) ends: the flood fill replaces it without its hitch.
 
 ## What is shared
 
-- **`[[before_world]]` passes** work out once a frame what every stage then reads:
-  `light` (a small buffer: sun and moon colour, sky light from above, sides and below, haze) and `skymap` (256x128,
-  the sky's colour by direction). The sky formula is a fit, three exponentials, to a numeric model of the atmosphere
-  (`tools/fits/`), about 12% off on average.
-- **`clouds`**: a kept map of the upper half of the sky in one square (octahedral), so sky, water and wet ground read
-  clouds with one texture read. A sixteenth of it is worked out afresh each frame; the rest is moved along with
-  the camera and the wind. A coarse full pass fills it after a reset.
-- **Light model** in the Overworld: colour without vanilla's face shade (known from the face's direction, so the costly
-  `tint`/`shade`/`ao` inputs are not read), times sun or moon by angle and shadow, plus sky light by direction,
-  plus lamps, plus a floor from the Brightness option. Night vision, darkness and blindness keep working. The Nether, the End and other
-  dimensions keep vanilla's light with a tint.
+- **`skymap`**, a `[[before_world]]` pass: the sky's colour by direction (256x128), and below it a row of values every
+  stage needs once a frame: sun or moon colour, sky light, haze. The sky formula is a fit, three
+  exponentials, to a numeric model of the atmosphere, about 12% off on average.
+- **`clouds`**, a second one: a buffer with two pictures of the upper half of the sky (octahedral). One is shown while the next is
+  worked out over 16 frames, a sixteenth each, so nothing is copied and nothing is blurred by copying. A reader corrects
+  for how far the camera and the wind moved since the picture's start. It holds how lit and how thick the cloud
+  is, not its colour, so a jump in time recolours it at once. Clouds fade out as the camera climbs into them.
+- **Light model** in the Overworld: sun or moon by angle and shadow, plus sky light by direction, plus lamps, plus a
+  floor from the Brightness option. Only the sun's share has vanilla's face shade divided out, by the face's direction,
+  and not where the result would be brighter than any texture allows (faces vanilla does not shade). Night vision, darkness and
+  blindness keep working. The Nether, the End and other dimensions keep vanilla's light with a tint.
 - **Fog** is the pack's: vanilla's distances, coloured by `skymap` in the view direction, plus a light haze.
+  In water, lava, powder snow, and under blindness or darkness it is vanilla's colour.
 - **`[tonemap]`** holds the tone curve and the colour sliders. It runs in every edition at no extra pass.
 
 ## Build
@@ -50,14 +51,17 @@ comment, which is why the build cuts lines instead of using constants.
 - `block_light_color` stalls a frame every 16 blocks: not used.
 - `[frame] antialiasing = "engine"` is refused by the registry's current checker: not used.
 - A `[vertex]` stage turns off the shadow cache: accepted, wind is worth it. The
-  stage counts even when idle, so every edition has wind.
+  stage counts even when idle. Lite is measured with and without it before it is decided there.
 - `input.material` costs per listed sprite at each pixel: only `input.tags`, with short lists, in the material stage.
 - The mirror shows vanilla's fog and no clouds: the pack paints its own sky where the mirror's alpha is 0.
-- Kept fixed-size textures: 32 MiB for both versions together. `clouds` 1024 is 16 MiB, `lamps` 528 is 4.3 MiB.
+- Kept fixed-size textures: 32 MiB for both versions together.
+- Horizon binds up to 19 textures for a pack before its own: a device that allows a stage only 16 refuses every such pack.
+- `[sky] sun`, `moon` and `stars` of Horizon draw over the sky stage, so over the pack's clouds: the pack draws its own.
+- Lite has jagged edges until the player turns on TAA or FXAA, which are off by default: the guide says so.
 
 ## Order of work, each step committed
 
-1. Build tool, light, sky, clouds, fog, tone curve: Lite complete.
+1. Build tool, light, sky, clouds, fog, tone curve: Lite complete, and measured on the laptop before step 2.
 2. Standard: water, mirror, shafts, glow, edges, and speed against 0.8.0.
 3. Ultra: soft shadows, temporal pass, contact darkness, fog volume, screen reflections, lamps.
 4. RT: traced shadows, reflections, contact darkness, checked for correctness on the laptop only.

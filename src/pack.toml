@@ -1,0 +1,561 @@
+schema = 1
+#if lite
+id = "quiet_light_lite"
+name = "Quiet Light Lite"
+description = "Quiet Light for weak graphics: vibrant sky, real clouds, sun shadows and living water, with your own anti-aliasing and upscaling."
+#end
+#if standard
+id = "quiet_light"
+name = "Quiet Light"
+description = "Vibrant light: deep blue skies, drifting clouds, soft sun shadows, turquoise water with reflections, light shafts and glow."
+#end
+#if ultra
+id = "quiet_light_ultra"
+name = "Quiet Light Ultra"
+description = "Quiet Light for strong graphics cards: softer shadows, thick clouds, misty light, screen reflections and coloured lamps."
+#end
+#if rt
+id = "quiet_light_rt"
+name = "Quiet Light RT"
+description = "Quiet Light with ray traced shadows and reflections. Needs a graphics card with ray tracing."
+#end
+version = "1.0.0"
+api = "0.2"
+authors = ["tDn412"]
+license = "MIT"
+shared = ["common.wgsl"]
+
+[shadow]
+#if lite
+resolution = 1024
+distance = 48.0
+#end
+#if standard
+resolution = 1024
+distance = 64.0
+#end
+#if ultra rt
+resolution = 2048
+distance = 128.0
+#end
+option = "shadows"
+resolution_option = "shadow_resolution"
+distance_option = "shadow_distance"
+entities_option = "mob_shadows"
+
+[frame]
+fog = "pack"
+
+[sky]
+file = "sky.wgsl"
+files = ["cloud_shape.wgsl", "sky_read.wgsl"]
+reads = ["skymap", "clouds"]
+clouds = { option = "clouds_on", values = [2] }
+sun = false
+moon = false
+stars = false
+sun_path_rotation = 25.0
+
+[material]
+file = "material.wgsl"
+files = ["cloud_shape.wgsl", "sky_read.wgsl", "lighting.wgsl", "water.wgsl"]
+reads = ["skymap", "clouds"]
+
+[vertex]
+file = "vertex.wgsl"
+
+[entity]
+file = "entity.wgsl"
+files = ["cloud_shape.wgsl", "sky_read.wgsl", "lighting.wgsl", "look.wgsl"]
+reads = ["skymap", "clouds"]
+
+[weather]
+file = "weather.wgsl"
+
+[tonemap]
+file = "tonemap.wgsl"
+files = ["look.wgsl"]
+
+#if standard ultra rt
+[reflection]
+option = "reflections"
+#end
+
+[kept]
+reach = 64
+
+[[resource]]
+name = "skymap"
+format = "rgba16float"
+size = [256, 260]
+keep = "world"
+
+[[resource]]
+name = "clouds"
+#if lite
+buffer = 2097216
+#else
+buffer = 8388672
+#end
+element = "u32"
+keep = "world"
+
+[[before_world]]
+file = "before/sky.wgsl"
+name = "Sky colours"
+dispatch = [256, 260, 1]
+workgroup = [8, 8, 1]
+writes = ["skymap"]
+
+[[before_world]]
+file = "before/clouds.wgsl"
+files = ["cloud_shape.wgsl"]
+name = "Clouds"
+#if lite
+dispatch = [512, 32, 1]
+#else
+dispatch = [1024, 64, 1]
+#end
+workgroup = [8, 8, 1]
+writes = ["clouds"]
+
+[[textures]]
+id = "puffs"
+file = "puffs.png"
+depth = 64
+
+[[textures]]
+id = "land"
+file = "land.png"
+
+# Leaves shed the rain (material.wgsl). A tag of their own: Horizon looks a sprite up name by name, so
+# asking for `input.material` at every pixel would compare it with each plant below.
+[[tags]]
+id = "leaves"
+sprites = ["block/*_leaves"]
+
+# What the wind moves (vertex.wgsl).
+
+# Leaves
+[[materials]]
+id = 1
+sprites = [
+  "block/*_leaves",
+]
+
+# Low plants
+[[materials]]
+id = 2
+sprites = [
+  "block/short_grass", "block/short_dry_grass", "block/tall_dry_grass", "block/fern", "block/bush",
+  "block/firefly_bush*", "block/red_shrub", "block/dead_bush", "block/*_sapling", "block/dandelion",
+  "block/golden_dandelion", "block/poppy", "block/blue_orchid", "block/allium", "block/azure_bluet",
+  "block/*_tulip", "block/oxeye_daisy", "block/cornflower", "block/lily_of_the_valley", "block/wither_rose",
+  "block/torchflower", "block/torchflower_crop_stage*", "block/*_eyeblossom*", "block/wheat_stage*", "block/carrots_stage*",
+  "block/potatoes_stage*", "block/beetroots_stage*", "block/sweet_berry_bush_stage*",
+]
+
+# Tall plants, the lower half
+[[materials]]
+id = 3
+sprites = [
+  "block/tall_grass_bottom", "block/large_fern_bottom", "block/lilac_bottom", "block/rose_bush_bottom", "block/peony_bottom",
+  "block/sunflower_bottom",
+]
+
+# Tall plants, the upper half
+[[materials]]
+id = 4
+sprites = [
+  "block/tall_grass_top", "block/large_fern_top", "block/lilac_top", "block/rose_bush_top", "block/peony_top",
+  "block/sunflower_top",
+]
+
+# The colour each lamp throws on what is around it. Horizon gives a lamp the first entry that names it.
+
+# torches and flames
+[[lights]]
+color = [1.0, 0.82, 0.6]
+blocks = ["torch", "wall_torch", "lantern", "campfire", "fire", "jack_o_lantern", "*candle*", "furnace", "smoker", "blast_furnace"]
+
+# lava
+[[lights]]
+color = [1.0, 0.72, 0.45]
+blocks = ["lava", "lava_cauldron", "magma_block"]
+
+# soul fire
+[[lights]]
+color = [0.24, 0.68, 1.0]
+blocks = ["soul_*"]
+
+# copper torches and lanterns
+[[lights]]
+color = [0.55, 1.0, 0.55]
+blocks = ["copper_torch", "copper_wall_torch", "*copper_lantern"]
+
+# redstone
+[[lights]]
+color = [1.0, 0.25, 0.16]
+blocks = ["redstone_torch", "redstone_wall_torch", "redstone_ore", "deepslate_redstone_ore"]
+
+# golden lamps
+[[lights]]
+color = [1.0, 0.87, 0.68]
+blocks = ["glowstone", "shroomlight", "redstone_lamp", "ochre_froglight", "*copper_bulb", "cave_vines", "cave_vines_plant"]
+
+# sea light
+[[lights]]
+color = [0.66, 0.93, 1.0]
+blocks = ["sea_lantern", "beacon", "conduit", "sea_pickle"]
+
+# green froglight and glow lichen
+[[lights]]
+color = [0.62, 1.0, 0.68]
+blocks = ["verdant_froglight", "glow_lichen"]
+
+# pink froglight
+[[lights]]
+color = [1.0, 0.7, 0.92]
+blocks = ["pearlescent_froglight"]
+
+# portals, amethyst and crying obsidian
+[[lights]]
+color = [0.74, 0.45, 1.0]
+blocks = ["nether_portal", "crying_obsidian", "respawn_anchor", "amethyst_cluster", "*_amethyst_bud", "ender_chest"]
+
+# end rods
+[[lights]]
+color = [0.92, 0.88, 1.0]
+blocks = ["end_rod"]
+
+# sculk
+[[lights]]
+color = [0.3, 0.72, 0.9]
+blocks = ["sculk_*", "calibrated_sculk_sensor"]
+
+[[pages]]
+id = "main"
+name = "Quiet Light"
+items = ["page:light", "page:sky", "page:water", "page:colour"]
+
+[[pages]]
+id = "light"
+name = "Light and shadows"
+#if lite
+items = ["shadows", "mob_shadows", "shadow_resolution", "shadow_distance", "lamp_light", "light_colour", "wind", "wet_ground"]
+#end
+#if standard ultra rt
+items = ["shadows", "mob_shadows", "shadow_softness", "shadow_resolution", "shadow_distance", "cloud_shadows", "lamp_light", "light_colour", "wind", "wet_ground"]
+#end
+
+[[pages]]
+id = "sky"
+name = "Sky"
+items = ["clouds_on", "cloud_cover", "stars", "sun_size", "sunset", "sky_depth", "haze"]
+
+[[pages]]
+id = "water"
+name = "Water"
+#if lite
+items = ["water_waves", "water_clarity"]
+#else
+items = ["water_waves", "water_clarity", "reflections"]
+#end
+
+[[pages]]
+id = "colour"
+name = "Colour"
+items = ["exposure", "temperature", "contrast", "vibrance", "saturation", "vignette"]
+
+[[options]]
+id = "shadows"
+name = "Shadows"
+description = "Shadows from the sun and the moon. Off is fastest."
+type = "bool"
+default = true
+
+[[options]]
+id = "mob_shadows"
+name = "Mob shadows"
+description = "Mobs and players cast shadows too."
+type = "bool"
+default = true
+
+#if standard ultra rt
+[[options]]
+id = "shadow_softness"
+name = "Shadow softness"
+description = "How wide the edges of shadows blur."
+type = "float"
+default = 1.0
+min = 0.25
+max = 3.0
+step = 0.25
+
+[[options]]
+id = "cloud_shadows"
+name = "Cloud shadows"
+description = "Clouds shade the land under them."
+type = "bool"
+default = true
+
+#end
+
+#if lite standard
+[[options]]
+id = "shadow_resolution"
+name = "Shadow resolution"
+description = "Higher is sharper and slower."
+type = "choice"
+values = ["512", "1024", "1536", "2048", "4096"]
+default = "1024"
+
+#else
+[[options]]
+id = "shadow_resolution"
+name = "Shadow resolution"
+description = "Higher is sharper and slower."
+type = "choice"
+values = ["1024", "1536", "2048", "3072", "4096"]
+default = "2048"
+
+#end
+
+#if lite
+[[options]]
+id = "shadow_distance"
+name = "Shadow distance"
+description = "How far shadows reach, in blocks."
+type = "choice"
+values = ["32", "48", "64", "80", "96", "128", "192"]
+default = "48"
+
+#end
+
+#if standard
+[[options]]
+id = "shadow_distance"
+name = "Shadow distance"
+description = "How far shadows reach, in blocks."
+type = "choice"
+values = ["32", "48", "64", "80", "96", "128", "192"]
+default = "64"
+
+#end
+
+#if ultra rt
+[[options]]
+id = "shadow_distance"
+name = "Shadow distance"
+description = "How far shadows reach, in blocks."
+type = "choice"
+values = ["32", "48", "64", "80", "96", "128", "192"]
+default = "128"
+
+#end
+
+[[options]]
+id = "lamp_light"
+name = "Lamp light"
+description = "How brightly torches and lamps light the world."
+type = "float"
+default = 1.0
+min = 0.5
+max = 2.0
+step = 0.05
+
+[[options]]
+id = "light_colour"
+name = "Coloured light"
+description = "How much of its own colour a light in your hand throws: blue soul fire, red redstone. 0 is one warm light for all."
+type = "float"
+default = 0.8
+min = 0.0
+max = 1.0
+step = 0.05
+
+[[options]]
+id = "wind"
+name = "Wind"
+description = "How far leaves and plants sway. More in rain. 0 keeps them still."
+type = "float"
+default = 1.0
+min = 0.0
+max = 2.0
+step = 0.1
+
+[[options]]
+id = "wet_ground"
+name = "Wet ground"
+description = "Rain darkens the ground and leaves puddles that mirror the sky."
+type = "bool"
+default = true
+
+[[options]]
+id = "clouds_on"
+name = "Clouds"
+description = "Quiet Light's soft clouds, Minecraft's own, or none."
+type = "choice"
+values = ["Off", "Quiet Light", "Minecraft"]
+default = "Quiet Light"
+
+[[options]]
+id = "cloud_cover"
+name = "Cloud cover"
+description = "How much of a fine sky the clouds fill."
+type = "float"
+default = 0.45
+min = 0.1
+max = 0.9
+step = 0.05
+
+[[options]]
+id = "stars"
+name = "Stars"
+description = "How bright the stars are. 0 hides them."
+type = "float"
+default = 1.0
+min = 0.0
+max = 2.0
+step = 0.1
+
+[[options]]
+id = "sun_size"
+name = "Sun size"
+description = "How large the sun looks."
+type = "float"
+default = 1.0
+min = 0.5
+max = 2.0
+step = 0.1
+
+[[options]]
+id = "sunset"
+name = "Sunset colour"
+description = "How strongly a low sun paints the sky and the land."
+type = "float"
+default = 1.0
+min = 0.0
+max = 1.5
+step = 0.05
+
+[[options]]
+id = "sky_depth"
+name = "Deep sky"
+description = "How deep the blue is overhead."
+type = "float"
+default = 1.0
+min = 0.0
+max = 1.5
+step = 0.05
+
+[[options]]
+id = "haze"
+name = "Haze"
+description = "How soon far land takes the colour of the air."
+type = "float"
+default = 1.0
+min = 0.0
+max = 3.0
+step = 0.1
+
+[[options]]
+id = "water_waves"
+name = "Waves"
+description = "How high the water's waves are. 0 gives back Minecraft's flat water."
+type = "float"
+default = 1.0
+min = 0.0
+max = 2.0
+step = 0.1
+
+[[options]]
+id = "water_clarity"
+name = "Water clarity"
+description = "How deep you can see into water."
+type = "float"
+default = 1.0
+min = 0.3
+max = 3.0
+step = 0.1
+
+#if standard ultra rt
+[[options]]
+id = "reflections"
+name = "Water reflections"
+description = "Land and buildings mirrored in water. Draws part of the world twice: turn it off for speed."
+type = "bool"
+default = true
+
+#end
+
+[[options]]
+id = "exposure"
+name = "Exposure"
+description = "Overall brightness, in stops."
+type = "float"
+default = 0.0
+min = -1.0
+max = 1.0
+step = 0.05
+
+[[options]]
+id = "temperature"
+name = "Temperature"
+description = "Warm (right) or cool (left) white balance."
+type = "float"
+default = 0.0
+min = -1.0
+max = 1.0
+step = 0.05
+
+[[options]]
+id = "contrast"
+name = "Contrast"
+description = "1.0 is neutral."
+type = "float"
+default = 1.06
+min = 0.8
+max = 1.4
+step = 0.02
+
+[[options]]
+id = "vibrance"
+name = "Vibrance"
+description = "Lifts dull colours more than already vivid ones."
+type = "float"
+default = 0.22
+min = 0.0
+max = 1.0
+step = 0.02
+
+[[options]]
+id = "saturation"
+name = "Saturation"
+description = "Overall colour strength."
+type = "float"
+default = 1.1
+min = 0.0
+max = 2.0
+step = 0.05
+
+[[options]]
+id = "vignette"
+name = "Vignette"
+description = "How much the corners darken. 0 turns it off."
+type = "float"
+default = 0.2
+min = 0.0
+max = 1.0
+step = 0.05
+
+[budget]
+#if lite
+gpu_ms = 3.0
+#end
+#if standard
+gpu_ms = 6.0
+#end
+#if ultra rt
+gpu_ms = 10.0
+#end

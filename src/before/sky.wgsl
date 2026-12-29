@@ -1,0 +1,113 @@
+// The sky map: 256x256 of the sky's colour by direction, and below it one row of values the other stages share.
+//
+// The colour is one scattering of sunlight in air, haze and ozone, in closed form, plus an even share for the rest. Its
+// constants were fitted to a numeric atmosphere (after Hillaire 2020); about 12% off on average.
+override sky_depth: f32 = 1.0;
+override sunset: f32 = 1.0;
+
+const EXTINCTION = vec3<f32>(0.06149, 0.14201, 0.2714);
+const RAYLEIGH = vec3<f32>(0.04642, 0.10846, 0.2648);
+const HAZE: f32 = 0.0047952;
+
+fn sunlight_through_air(height: f32) -> vec3<f32> {
+    return exp(-EXTINCTION / (height + 0.028 / (1.0 + 6.0 * height)));
+}
+
+fn atmosphere(d: vec3<f32>, sun: vec3<f32>) -> vec3<f32> {
+    let cosine = dot(d, sun);
+    let s = max(sun.y, 0.0);
+    let view = 1.0 / (max(d.y, 0.0) + 0.02148);
+    let light = 1.0 / (s + 0.02672 / (1.0 + 11.57 * s));
+    let g = 0.80258;
+    let round = 1.0 + cosine * cosine;
+    let toward = 0.01847 * round / pow(1.0 + g * g - 2.0 * g * cosine, 1.5);
+    var gap = view - light;
+    gap = select(gap, 0.001, abs(gap) < 0.001);
+    let a = exp(-EXTINCTION * light);
+    let b = exp(-EXTINCTION * view);
+    let once = (RAYLEIGH * 0.0596831 * round + vec3<f32>(HAZE * toward)) / EXTINCTION * view * (a - b) / gap;
+    let rest = (RAYLEIGH + vec3<f32>(HAZE)) / EXTINCTION * (vec3<f32>(1.0) - b) * (0.0563 * s + 0.00306) * vec3<f32>(1.0, 1.0, 1.127);
+    // Below the horizon the light goes on rising from under the edge for a while.
+    return 20.0 * (once + rest) * exp(min(sun.y, 0.0) * 20.0);
+}
+
+fn day_sky(d: vec3<f32>) -> vec3<f32> {
+    let sun = frame.sun_direction;
+    var c = atmosphere(d, sun);
+    // Haze by day would wash the horizon out to white; near sunset it is what glows.
+    let low = 1.0 - smoothstep(0.05, 0.45, sun.y);
+    let bright = luma(c);
+    // Richer colour, most of all overhead.
+    let deep = smoothstep(0.0, 0.7, d.y);
+    c = max(mix(vec3<f32>(bright), c, mix(1.28, 1.12, low * sunset)), vec3<f32>(0.0));
+    c *= mix(vec3<f32>(1.0), vec3<f32>(0.70, 0.86, 1.06), deep * sky_depth * (1.0 - 0.6 * low));
+    // Rolls the brightest part off, so that the horizon keeps its colour.
+    let peak = max(c.r, max(c.g, c.b));
+    c *= 0.62 / (1.0 + 0.30 * peak);
+    // The pink belt that stands opposite a sun near the horizon.
+    let away = 0.5 - 0.5 * dot(normalize(d.xz + vec2<f32>(1e-4)), normalize(sun.xz + vec2<f32>(1e-4)));
+    let belt = exp(-pow((d.y - 0.16) / 0.12, 2.0)) * away * exp(-pow((sun.y - 0.0) / 0.11, 2.0));
+    return c + vec3<f32>(0.20, 0.075, 0.12) * belt * sunset;
+}
+
+fn night_sky(d: vec3<f32>) -> vec3<f32> {
+    let night = 1.0 - smoothstep(-0.22, 0.02, frame.sun_direction.y);
+    let low = exp(-max(d.y, 0.0) * 3.5);
+    let toward = pow(max(dot(d, frame.moon_direction), 0.0), 8.0);
+    return (mix(vec3<f32>(0.0045, 0.0085, 0.024), vec3<f32>(0.014, 0.026, 0.056), low) + vec3<f32>(0.006, 0.010, 0.019) * toward) * night;
+}
+
+fn whole_sky(d: vec3<f32>) -> vec3<f32> {
+    let c = day_sky(d) + night_sky(d);
+    let grey = luma(c) * vec3<f32>(0.90, 0.98, 1.10) * mix(0.85, 0.62, smoothstep(0.0, 0.6, d.y));
+    return mix(c, grey * (1.0 - 0.55 * frame.thunder), frame.rain * 0.95);
+}
+
+// Light from the whole sky on a level surface.
+fn sky_light() -> vec3<f32> {
+    let s = max(frame.sun_direction.y, 0.0);
+    var day = (pow(s, 0.55) * vec3<f32>(0.22, 0.46, 1.0) + vec3<f32>(0.060, 0.050, 0.080)) * exp(min(frame.sun_direction.y, 0.0) * 14.0);
+    day = mix(vec3<f32>(luma(day)), day, 0.55);
+    let night = vec3<f32>(0.019, 0.029, 0.056) * (1.0 - smoothstep(-0.25, 0.05, frame.sun_direction.y));
+    let c = day * 0.92 + night;
+    return mix(c, luma(c) * vec3<f32>(1.02, 1.10, 1.20), frame.rain * 0.9) * (1.0 - 0.35 * frame.thunder);
+}
+
+fn beam_light() -> vec3<f32> {
+    // Both lights fade while the sun and the moon change places at the horizon.
+    let up = smoothstep(0.0, 0.13, frame.light_direction.y);
+    var c = vec3<f32>(0.085, 0.130, 0.235);
+    if frame.sun_direction.y > 0.0 {
+        let t = sunlight_through_air(frame.sun_direction.y);
+        c = pow(t, vec3<f32>(0.80)) * vec3<f32>(1.90, 1.74, 1.52);
+        // A low sun is dimmed by the air more than looks good: give some of it back.
+        c *= 1.0 + 0.55 * (1.0 - smoothstep(0.1, 0.5, frame.sun_direction.y)) * sunset;
+    }
+    return c * up * (1.0 - 0.94 * frame.rain);
+}
+
+fn compute(input: ComputeInput) {
+    if !input.in_bounds {
+        return;
+    }
+    let at = input.cell.xy;
+    var c = vec4<f32>(0.0, 0.0, 0.0, 1.0);
+    if at.y < 256u {
+        c = vec4<f32>(whole_sky(dome_direction((vec2<f32>(at) + vec2<f32>(0.5)) / 256.0)), 1.0);
+    } else if at.y == 258u {
+        switch at.x {
+            case 0u: { c = vec4<f32>(beam_light(), 1.0); }
+            case 1u: { c = vec4<f32>(sky_light(), 1.0); }
+            // What lights the clouds: the beam above them is a little purer than on the ground.
+            case 2u: {
+                let s = frame.sun_direction.y;
+                let sun = pow(sunlight_through_air(max(s + 0.05, 0.0)), vec3<f32>(0.75)) * vec3<f32>(1.36, 1.26, 1.13) * smoothstep(-0.09, 0.06, s);
+                let moon = vec3<f32>(0.060, 0.085, 0.140) * smoothstep(0.0, 0.2, frame.moon_direction.y);
+                c = vec4<f32>((sun + moon) * (1.0 - 0.80 * frame.rain), 1.0);
+            }
+            case 3u: { c = vec4<f32>(sky_light() * mix(vec3<f32>(0.92, 0.92, 0.98), vec3<f32>(0.60), frame.rain * (0.5 + 0.5 * frame.thunder)), 1.0); }
+            default: {}
+        }
+    }
+    textureStore(skymap, at, c);
+}

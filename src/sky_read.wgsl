@@ -1,0 +1,101 @@
+// Reads what before/sky.wgsl and before/clouds.wgsl worked out: for the sky, the blocks and the entities.
+
+//#if lite
+const CLOUD_SIDE: u32 = 512u;
+//#else
+const CLOUD_SIDE: u32 = 1024u;
+//#end
+
+override clouds_on: u32 = 1u; // Off, Quiet Light's, Minecraft's
+
+fn beam_color() -> vec3<f32> {
+    return textureLoad(skymap, vec2<i32>(0, 258), 0).rgb;
+}
+fn sky_light() -> vec3<f32> {
+    return textureLoad(skymap, vec2<i32>(1, 258), 0).rgb;
+}
+
+// The clear sky in direction `d`; below the horizon, the horizon's.
+fn sky_color(d: vec3<f32>) -> vec3<f32> {
+    let uv = clamp(dome_uv(normalize(vec3<f32>(d.x, max(d.y, 0.0), d.z) + vec3<f32>(0.0, 1e-5, 0.0))), vec2<f32>(0.5 / 256.0), vec2<f32>(255.5 / 256.0));
+    return textureSampleLevel(skymap, land_sampler, uv * vec2<f32>(1.0, 256.0 / 260.0), 0.0).rgb;
+}
+
+// The clouds in direction `d`: rgb their light, a how much of what lies behind they hide.
+fn clouds_toward(d: vec3<f32>) -> vec4<f32> {
+    if clouds_on != 1u || d.y < 0.03 {
+        return vec4<f32>(0.0);
+    }
+    let round = frame.frame_index >> 4u;
+    let half = 1u - (round & 1u);
+    let head = 4u + half * 6u;
+    if clouds[head + 4u] != round + 1u {
+        return vec4<f32>(0.0);
+    }
+    let eye = cloud_camera();
+    let rise = CLOUD_BASE + 0.3 * CLOUD_THICK - eye.y;
+    if rise < 10.0 {
+        return vec4<f32>(0.0);
+    }
+    // The picture was seen from a little way off: look at the same place in the clouds.
+    let start = vec3<f32>(bitcast<f32>(clouds[head]), bitcast<f32>(clouds[head + 1u]), bitcast<f32>(clouds[head + 2u]));
+    var moved = eye - start;
+    let turn = moved.xz / CLOUD_TILE;
+    moved = vec3<f32>((turn.x - round_near(turn.x)) * CLOUD_TILE, moved.y, (turn.y - round_near(turn.y)) * CLOUD_TILE);
+    let place = d * (rise / d.y) + moved;
+    let uv = dome_uv(normalize(vec3<f32>(place.x, max(place.y, 0.1), place.z))) * f32(CLOUD_SIDE) - vec2<f32>(0.5);
+    let lo = floor(uv);
+    let f = uv - lo;
+    let a = vec2<u32>(clamp(vec2<i32>(lo), vec2<i32>(0), vec2<i32>(i32(CLOUD_SIDE) - 1)));
+    let b = min(a + vec2<u32>(1u), vec2<u32>(CLOUD_SIDE - 1u));
+    let at = 16u + half * CLOUD_SIDE * CLOUD_SIDE;
+    let t00 = unpack4x8unorm(clouds[at + a.y * CLOUD_SIDE + a.x]);
+    let t10 = unpack4x8unorm(clouds[at + a.y * CLOUD_SIDE + b.x]);
+    let t01 = unpack4x8unorm(clouds[at + b.y * CLOUD_SIDE + a.x]);
+    let t11 = unpack4x8unorm(clouds[at + b.y * CLOUD_SIDE + b.x]);
+    let w = vec4<f32>((1.0 - f.x) * (1.0 - f.y), f.x * (1.0 - f.y), (1.0 - f.x) * f.y, f.x * f.y);
+    let whole = dot(w, vec4<f32>(t00.x, t10.x, t01.x, t11.x));
+    if whole < 0.004 {
+        return vec4<f32>(0.0);
+    }
+    // Weighed by how much cloud each texel holds: an empty neighbour has no light to add.
+    let lit = (t00.yzw * (w.x * t00.x) + t10.yzw * (w.y * t10.x) + t01.yzw * (w.z * t01.x) + t11.yzw * (w.w * t11.x)) / whole;
+    let toward = max(dot(d, frame.light_direction), 0.0);
+    // Thin edges shine when the light stands behind them.
+    let rim = 1.0 + 2.2 * pow(toward, 14.0) * (1.0 - whole * 0.7) + 0.35 * toward * toward;
+    let sun = textureLoad(skymap, vec2<i32>(2, 258), 0).rgb;
+    let air = textureLoad(skymap, vec2<i32>(3, 258), 0).rgb;
+    let c = sun * (lit.x * rim) + air * lit.y;
+    // Far clouds take the colour of the air before them.
+    let far = smoothstep(0.12, 0.95, lit.z);
+    let thin = smoothstep(10.0, 60.0, rise);
+    return vec4<f32>(mix(c, sky_color(d), far * 0.85), whole * thin * (1.0 - far * far));
+}
+fn round_near(x: f32) -> f32 {
+    return floor(x + 0.5);
+}
+
+// The sky with its clouds, for what mirrors it.
+fn sky_and_clouds(d: vec3<f32>) -> vec3<f32> {
+    let c = clouds_toward(d);
+    return mix(sky_color(d), c.rgb, c.a);
+}
+
+// Fog over a lit colour at a camera-relative point that gets `open` of the sky's light.
+override haze: f32 = 1.0;
+fn fogged(color: vec3<f32>, position: vec3<f32>, open: f32) -> vec3<f32> {
+    let amount = vanilla_fog(position);
+    if !open_air() {
+        return to_linear(mix(to_display(color), to_display(frame.fog_color), amount));
+    }
+    let away = length(position);
+    // Air between here and there, thicker in rain; the far edge of the world fades into it wholly.
+    let air = 1.0 - exp(-away * (0.0009 + 0.0035 * frame.rain) * haze);
+    let total = 1.0 - (1.0 - amount * amount) * (1.0 - air);
+    if total < 0.002 {
+        return color;
+    }
+    // In a cave there is no sky in the air.
+    let lit = smoothstep(0.0, 0.55, max(open, frame.eye_light_smooth.y));
+    return mix(color, sky_color(position / away) * lit, total);
+}
