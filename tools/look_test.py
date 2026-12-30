@@ -33,7 +33,7 @@ def run(code, data, constants):
 
 HEAD = '''
 struct Frame { sun_direction: vec3<f32>, rain: f32, moon_direction: vec3<f32>, thunder: f32, light_direction: vec3<f32>,
-    dimension: i32, eye_in: u32, blindness: f32, darkness: f32, time: f32, camera_block: vec3<i32>, camera_fraction: vec3<f32>, camera_position: vec3<f32> };
+    dimension: i32, eye_in: u32, blindness: f32, darkness: f32, time: f32, camera_block: vec3<i32>, camera_fraction: vec3<f32>, camera_position: vec3<f32>, eye_light_smooth: vec2<f32> };
 var<private> frame: Frame;
 @group(0) @binding(0) var<storage, read> given: array<vec4<f32>>;
 @group(0) @binding(1) var<storage, read_write> made: array<vec4<f32>>;
@@ -66,6 +66,27 @@ ramp = np.repeat(np.linspace(0, 20, 8192)[:, None], 3, 1); ok = True
 for c in (options['contrast']['min'], defaults['contrast'], options['contrast']['max']):
     ok &= bool((np.diff(run(LOOK, rgba(ramp), {**defaults, 'contrast': c})[:, 0]) >= -1e-4).all())
 check('brighter light never looks darker', ok)
+
+# --- the hour and the weather
+MOOD = HEAD + common + read('look.wgsl') + '''
+@compute @workgroup_size(64) fn main(@builtin(global_invocation_id) g: vec3<u32>) {
+    if g.x >= arrayLength(&given) { return; }
+    frame.sun_direction = vec3<f32>(0.0, given[g.x].a, 0.0); frame.eye_light_smooth = vec2<f32>(0.0, 1.0); frame.rain = RAIN;
+    made[g.x] = vec4<f32>(mood(given[g.x].rgb), 0.0);
+}'''
+mood = lambda c, sun, rain=0.0: run(MOOD.replace('RAIN', str(rain)), rgba(c, sun), {})
+check('a dry day changes no colour', np.allclose(mood(light, 0.5), light))
+grass, lit = np.array([[.012, .030, .004]]), np.array([[.40, .25, .10]])
+m = mood(grass, -0.9)[0]
+check('grass by moonlight is dull and bluish', m[1] / m[0] < .8 * grass[0, 1] / grass[0, 0] and m[2] > 2 * grass[0, 2], f'{m.round(4)}')
+check('lamplight at night keeps its colour, in rain too', np.allclose(mood(lit, -0.9), lit) and np.allclose(mood(lit, -0.9, 1.0), lit))
+w = np.array([.2126, .7152, .0722]); ok = True
+usual = light[(light[:, 2] < 1.5 * light[:, 1]) & (light.min(1) > .1 * light.max(1))] # of the colours blocks have
+for sun in (-0.9, -0.1, 0.5):
+    for rain in (0.0, 1.0):
+        r = mood(light, sun, rain); ok &= bool(np.isfinite(r).all() and (r >= 0).all())
+        r = mood(usual, sun, rain); ok &= bool((np.abs(r @ w - usual @ w) <= .12 * (usual @ w) + 1e-6).all())
+check('neither changes how bright a thing is', ok)
 
 # --- the sky
 SKY = HEAD + common + re.split(r'\nfn compute', read('before/sky.wgsl'))[0] + '''

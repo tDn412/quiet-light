@@ -57,8 +57,10 @@ fn day_sky(d: vec3<f32>) -> vec3<f32> {
     c += red * vec3<f32>(-0.14, 0.12, 0.05);
     // Dust high up scatters red light into the blue: the purple light over a sun that is setting.
     let near = 1.0 - away;
-    let purple = exp(-sq((d.y - 0.30) / 0.24)) * (0.25 + 0.75 * near) * exp(-sq((sun.y + 0.01) / 0.10));
-    return c + (vec3<f32>(0.20, 0.075, 0.12) * belt + vec3<f32>(0.120, 0.036, 0.095) * purple) * sunset;
+    let purple = exp(-sq((d.y - 0.26) / 0.19)) * (0.25 + 0.75 * near) * exp(-sq((sun.y + 0.01) / 0.10));
+    // The blue hour: overhead the sky stays clear and deep for a while after the sun has gone.
+    let blue = smoothstep(0.25, 0.85, d.y) * exp(-sq((sun.y + 0.06) / 0.08));
+    return c + (vec3<f32>(0.20, 0.075, 0.12) * belt + vec3<f32>(0.120, 0.036, 0.095) * purple + vec3<f32>(0.016, 0.040, 0.120) * blue) * sunset;
 }
 
 fn night_sky(d: vec3<f32>) -> vec3<f32> {
@@ -70,7 +72,8 @@ fn night_sky(d: vec3<f32>) -> vec3<f32> {
 
 fn whole_sky(d: vec3<f32>) -> vec3<f32> {
     let c = day_sky(d) + night_sky(d);
-    let grey = luma(c) * vec3<f32>(0.90, 0.98, 1.10) * mix(0.85, 0.62, smoothstep(0.0, 0.6, d.y));
+    // Rain clouds: a pale rim, dark overhead.
+    let grey = luma(c) * vec3<f32>(0.84, 0.97, 1.16) * mix(0.82, 0.46, smoothstep(0.0, 0.6, d.y));
     return mix(c, grey * 1.25 * (1.0 - 0.55 * frame.thunder), frame.rain * 0.95);
 }
 
@@ -80,8 +83,10 @@ fn sky_light() -> vec3<f32> {
     var day = (pow(s, 0.55) * vec3<f32>(0.22, 0.46, 1.0) + vec3<f32>(0.095, 0.084, 0.120)) * exp(min(frame.sun_direction.y, 0.0) * 9.0);
     day = mix(vec3<f32>(luma(day)), day, 0.45);
     let night = vec3<f32>(0.064, 0.094, 0.160) * (1.0 - smoothstep(-0.25, 0.05, frame.sun_direction.y));
-    let c = day * 1.35 + night;
-    return mix(c, luma(c) * vec3<f32>(1.85, 1.97, 2.10), frame.rain * 0.9) * (1.0 - 0.35 * frame.thunder);
+    // A low sun fills the shade with rose.
+    let low = exp(-sq((frame.sun_direction.y - 0.05) / 0.09)) * sunset;
+    let c = day * (1.35 + 0.35 * low) + night + vec3<f32>(0.230, 0.095, 0.115) * low;
+    return mix(c, luma(c) * vec3<f32>(1.48, 1.68, 1.92), frame.rain * 0.9) * (1.0 - 0.35 * frame.thunder);
 }
 
 fn beam_light() -> vec3<f32> {
@@ -123,7 +128,7 @@ fn compute(input: ComputeInput) {
                 let moon = vec3<f32>(0.060, 0.085, 0.140) * smoothstep(0.0, 0.2, frame.moon_direction.y);
                 c = vec4<f32>((sun + moon) * (1.0 - 0.80 * frame.rain), 1.0);
             }
-            case 3u: { c = vec4<f32>(sky_light() * mix(vec3<f32>(0.92, 0.92, 0.98), vec3<f32>(0.60), frame.rain * (0.5 + 0.5 * frame.thunder)), 1.0); }
+            case 3u: { c = vec4<f32>(sky_light() * mix(vec3<f32>(0.92, 0.92, 0.98), vec3<f32>(0.44), frame.rain * (0.6 + 0.4 * frame.thunder)), 1.0); }
             // How far the camera's biome is one it rains in, eased: puddles must not vanish at a border in one frame.
             case 4u: {
                 let was = textureLoad(skymap_previous, vec2<i32>(4, 258), 0);

@@ -108,7 +108,9 @@ fn water(input: MaterialInput) -> vec4<f32> {
 
     // The biome's water, pulled toward a clear turquoise.
     let biome = input.shaded_tint.rgb / max(max(input.shaded_tint.r, max(input.shaded_tint.g, input.shaded_tint.b)), 1e-3);
-    let hue = mix(vec3<f32>(0.02, 0.52, 0.66), biome, 0.38);
+    var hue = mix(vec3<f32>(0.02, 0.52, 0.66), biome, 0.38);
+    // Under rain clouds it turns to slate.
+    hue = mix(hue, luma(hue) * vec3<f32>(0.80, 1.00, 1.15), 0.45 * frame.rain);
     let deep = hue * vec3<f32>(0.13, 0.20, 0.30) * light;
 
     var body = deep;

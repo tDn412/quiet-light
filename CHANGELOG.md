@@ -2,6 +2,14 @@
 
 Released: 0.1.0, 1.0.0 and 1.1.0. The versions between the first two were steps on the way.
 
+## 1.1.1 (not released)
+
+- **Lighter, with the same picture**: shadow edges, light shafts, contact darkness and bounced light do less work for the same result.
+- **Nights look like night**: moonlight shows shapes and little colour. Lamplight keeps all of its own.
+- **Rain is moodier**: darker clouds with a pale rim, quieter colours, slate water.
+- **Dusk**: rose light in the shade and on the clouds, and a clear deep blue overhead once the sun has gone.
+- Relief on blocks ends 15 blocks away instead of 18.
+
 ## 1.1.0 (2026-12-30)
 
 - **Light that bounces, on any graphics card** (Ultra and RT; option: Bounced light). Sunlight on a red carpet warms the walls, and a room is as

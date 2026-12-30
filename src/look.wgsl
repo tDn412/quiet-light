@@ -11,9 +11,24 @@ fn shoulder(x: f32, top: f32, start: f32) -> f32 {
     return select(x, top - d * d / max(x + d - start, 1e-5), x > start);
 }
 
+// How the hour and the weather change what the eye sees, out in the open: moonlight shows shapes and little colour, and
+// that bluish; under rain clouds all colours are quieter. Lamplight, bright enough, keeps its own.
+fn mood(c: vec3<f32>) -> vec3<f32> {
+    let night = 1.0 - smoothstep(-0.20, -0.02, frame.sun_direction.y);
+    if frame.dimension != 0 || max(night, frame.rain) <= 0.0 {
+        return c;
+    }
+    let open = smoothstep(0.05, 0.5, frame.eye_light_smooth.y);
+    let l = luma(c);
+    var m = mix(c, l * vec3<f32>(0.66, 1.00, 1.55), 0.52 * open * night * (1.0 - smoothstep(0.02, 0.20, l)));
+    // The night sky is bluer than that already.
+    m.b = max(m.b, c.b);
+    return mix(m, l * vec3<f32>(0.94, 1.00, 1.08), 0.26 * open * frame.rain * (1.0 - smoothstep(mix(0.6, 0.05, night), mix(1.6, 0.25, night), l)));
+}
+
 // Linear light in, display gamma out (1 is paper white; above only where the display goes there).
 fn look(scene: vec3<f32>, headroom: f32) -> vec3<f32> {
-    let c = scene * (exp2(exposure) * vec3<f32>(1.0 + 0.20 * temperature, 1.0, 1.0 - 0.20 * temperature));
+    let c = mood(scene) * (exp2(exposure) * vec3<f32>(1.0 + 0.20 * temperature, 1.0, 1.0 - 0.20 * temperature));
     // Bright colours bend in two ways at once: all channels together keep the hue, each alone goes to white.
     let peak = max(c.r, max(c.g, c.b));
     var t = c;
