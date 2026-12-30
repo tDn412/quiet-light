@@ -389,6 +389,11 @@ sprites = [
   "block/sunflower_top",
 ]
 
+# The sunflower's head
+[[materials]]
+id = 5
+sprites = ["block/sunflower_front", "block/sunflower_back"]
+
 #if ultra rt
 # Lamps whose colour before/lamps.wgsl spreads (its `gives` holds the colours).
 
@@ -551,7 +556,7 @@ name = "Light and shadows"
 items = ["shadows", "mob_shadows", "shadow_depth", "shadow_resolution", "shadow_distance", "lamp_light", "light_colour", "wind", "wet_ground"]
 #end
 #if standard ultra rt
-items = ["shadows", "mob_shadows", "shadow_depth", "shadow_softness", "shadow_resolution", "shadow_distance", "cloud_shadows", "lamp_light", "light_colour", "wind", "wet_ground"]
+items = ["shadows", "mob_shadows", "shadow_depth", "shadow_softness", "shadow_resolution", "shadow_distance", "cloud_shadows", "relief", "coloured_glass", "lamp_light", "light_colour", "wind", "wet_ground"]
 #end
 
 [[pages]]
@@ -617,6 +622,23 @@ max = 1.5
 step = 0.05
 
 #if standard ultra rt
+[[options]]
+id = "relief"
+name = "Relief"
+description = "Small bumps on blocks near you, made from their own textures, and the sun's sheen on them. 0 turns both off."
+type = "float"
+default = 1.0
+min = 0.0
+max = 2.0
+step = 0.1
+
+[[options]]
+id = "coloured_glass"
+name = "Light through stained glass"
+description = "Sunlight takes the colour of the stained glass it comes through."
+type = "bool"
+default = true
+
 [[options]]
 id = "shadow_softness"
 name = "Shadow softness"

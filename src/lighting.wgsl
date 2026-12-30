@@ -204,6 +204,28 @@ fn lamp_color(held: vec3<f32>, position: vec3<f32>) -> vec3<f32> {
     return mix(warm, hue, smoothstep(0.0, 0.15, strong) * light_colour);
 }
 
+//#if standard ultra rt
+override coloured_glass: bool = true;
+// The colour sunlight has after the stained glass it came through.
+fn through_glass(position: vec3<f32>, normal: vec3<f32>) -> vec3<f32> {
+    if !coloured_glass || !shadows || frame.has_shadow == 0u || length(position.xz) > 0.9 * frame.shadow_distance {
+        return vec3<f32>(1.0);
+    }
+    let p = shadow_position(position + normal * 0.06);
+    if any(p < vec3<f32>(0.0)) || any(p > vec3<f32>(1.0)) || textureSampleCompareLevel(shadow_map_translucent, shadow_sampler, p.xy, p.z - 0.0003) > 0.99 {
+        return vec3<f32>(1.0);
+    }
+    let size = vec2<f32>(textureDimensions(shadow_color));
+    let c = textureLoad(shadow_color, vec2<i32>(p.xy * size), 0);
+    // Water has light of its own (water.wgsl); its alpha is 1.
+    if c.a > 0.995 {
+        return vec3<f32>(1.0);
+    }
+    let hue = c.rgb / max(max(c.r, max(c.g, c.b)), 0.02);
+    return mix(vec3<f32>(1.0), hue * hue, sat1(c.a * 2.0));
+}
+//#end
+
 struct Lit {
     beam: vec3<f32>,   // the sun's or the moon's share, on the colour without face shade
     around: vec3<f32>, // all the rest, on the colour with it
@@ -241,7 +263,9 @@ fn light_at(position: vec3<f32>, normal: vec3<f32>, facing: f32, light: vec2<f32
     let open = pow(level.y, 1.25);
     // What is always there, so that a dark cave is dark and not black.
     let least = mix(0.004, 0.028, frame.brightness) * vec3<f32>(0.80, 0.90, 1.12);
-    out.around = land_sky() * open + lamp + least;
+    // By a low sun the sky is gold on one side and violet on the other, and so are the walls that face them.
+    let side = dot(normal.xz, frame.sun_direction.xz) * exp(-sq(frame.sun_direction.y / 0.22)) * (1.0 - frame.rain);
+    out.around = land_sky() * (open * (vec3<f32>(1.0) + side * vec3<f32>(0.55, 0.06, -0.34))) + lamp + least;
 
     let beam = land_beam();
     if facing > 0.0 && light.y > 0.02 {
@@ -254,6 +278,11 @@ fn light_at(position: vec3<f32>, normal: vec3<f32>, facing: f32, light: vec2<f32
             }
 //#end
             out.beam = beam * lit;
+//#if standard ultra rt
+            if lit > 0.02 {
+                out.beam *= through_glass(position, normal);
+            }
+//#end
         }
     }
     // Light thrown up from sunlit ground, on what stands in the open.

@@ -32,13 +32,14 @@ fn post(input: PostInput) -> vec4<f32> {
     let fade = 1.0 - smoothstep(48.0, 96.0, away);
 //#if rt
     if frame.has_ray_tracing == 1u {
-        // One ray a pixel, spread as light from an even sky falls; the frames gather it.
+        // One ray a pixel, spread as light from an even sky falls; the frames gather it. It starts farther off than the
+        // wind moves a leaf, since rays meet leaves where they hang without wind.
         let q = hash12(input.pixel + vec2<f32>(f32(frame.frame_index & 63u) * 7.13, 3.7));
         let a = turn * 2.0 * PI;
         let z = 1.0 - 2.0 * q;
         let way = normalize(n * 1.001 + vec3<f32>(sqrt(max(1.0 - z * z, 0.0)) * vec2<f32>(cos(a), sin(a)), z));
         let far = 3.0;
-        let hit = trace(p + n * (0.01 + 0.0006 * away), way, far);
+        let hit = trace(p + n * (0.06 + 0.0006 * away), way, far);
         if hit.distance < 0.0 {
             return vec4<f32>(0.0);
         }

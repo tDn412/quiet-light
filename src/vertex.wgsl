@@ -7,6 +7,7 @@ const LEAVES: u32 = 1u;
 const PLANT: u32 = 2u;
 const TALL_LOWER: u32 = 3u;
 const TALL_UPPER: u32 = 4u;
+const HEAD: u32 = 5u; // a sunflower's: a stiff plate on its stem
 
 // The wind at a world point, about -1..1: a lean before the wind, a sway and a quicker flutter, all in gusts that
 // cross the land.
@@ -21,7 +22,7 @@ fn wind_at(p: vec3<f32>) -> vec2<f32> {
 
 fn vertex(input: VertexInput) -> vec3<f32> {
     let kind = input.material;
-    if wind <= 0.0 || kind == 0u || kind > TALL_UPPER {
+    if wind <= 0.0 || kind == 0u || kind > HEAD {
         return input.position;
     }
     // Far off it would only shimmer.
@@ -31,7 +32,14 @@ fn vertex(input: VertexInput) -> vec3<f32> {
     }
     let w = wind_at(input.position + frame.camera_position) * wind * calm;
     if kind == LEAVES {
-        return input.position + vec3<f32>(w.x, 0.4 * (w.x + w.y), w.y) * 0.055;
+        // Less than a vine hangs off the leaves, 0.05: they must not pass through it.
+        let m = clamp(w * 0.055, vec2<f32>(-0.046), vec2<f32>(0.046));
+        return input.position + vec3<f32>(m.x, 0.4 * (m.x + m.y), m.y);
+    }
+    if kind == HEAD {
+        let middle = floor(input.position + frame.camera_position) + vec3<f32>(0.5);
+        let h = wind_at(middle) * wind * calm;
+        return input.position + vec3<f32>(h.x, 0.0, h.y) * (0.75 * 0.13);
     }
     // `uv.y` runs down the texture: 1 at the plant's foot, which stays put. A tall plant's halves
     // meet at half its bend.

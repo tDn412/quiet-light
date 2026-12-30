@@ -52,7 +52,10 @@ fn day_sky(d: vec3<f32>) -> vec3<f32> {
     // The pink belt that stands opposite a sun near the horizon.
     let away = 0.5 - 0.5 * dot(normalize(d.xz + vec2<f32>(1e-4)), normalize(sun.xz + vec2<f32>(1e-4)));
     let belt = exp(-sq((d.y - 0.16) / 0.12)) * away * exp(-sq(sun.y / 0.11));
-    return c + vec3<f32>(0.20, 0.075, 0.12) * belt * sunset;
+    // Dust high up scatters red light into the blue: the purple light over a sun that is setting.
+    let near = 1.0 - away;
+    let purple = exp(-sq((d.y - 0.30) / 0.24)) * (0.25 + 0.75 * near) * exp(-sq((sun.y + 0.01) / 0.10));
+    return c + (vec3<f32>(0.20, 0.075, 0.12) * belt + vec3<f32>(0.20, 0.050, 0.115) * purple) * sunset;
 }
 
 fn night_sky(d: vec3<f32>) -> vec3<f32> {
@@ -127,6 +130,13 @@ fn compute(input: ComputeInput) {
             case 5u: { c = vec4<f32>(beam_light() * (1.0 + 0.24 * day_share()), 1.0); }
             case 6u: { c = vec4<f32>(sky_light() * (vec3<f32>(1.0) - vec3<f32>(0.47, 0.43, 0.36) * day_share()), 1.0); }
             case 7u: { c = sky_memory(); }
+            // What lights the high clouds: the sun reaches them for a while after it has set down here.
+            case 8u: {
+                let s = frame.sun_direction.y;
+                let sun = pow(sunlight_through_air(max(s + 0.07, 0.004)), vec3<f32>(0.62)) * vec3<f32>(1.30, 1.22, 1.18) * smoothstep(-0.20, -0.02, s);
+                let low = exp(-sq(s / 0.12)) * sunset;
+                c = vec4<f32>(sun * (1.0 + 0.7 * low) + vec3<f32>(0.10, 0.00, 0.07) * low + vec3<f32>(0.020, 0.030, 0.052), 1.0);
+            }
             default: {}
         }
     }

@@ -29,7 +29,29 @@ fn sky_light() -> vec3<f32> {
 // The clear sky in direction `d`; below the horizon, the horizon's.
 fn sky_color(d: vec3<f32>) -> vec3<f32> {
     let uv = clamp(dome_uv(normalize(vec3<f32>(d.x, max(d.y, 0.0), d.z) + vec3<f32>(0.0, 1e-5, 0.0))), vec2<f32>(0.5 / 256.0), vec2<f32>(255.5 / 256.0));
-    return textureSampleLevel(skymap, land_sampler, uv * vec2<f32>(1.0, 256.0 / 260.0), 0.0).rgb;
+    let c = textureSampleLevel(skymap, land_sampler, uv * vec2<f32>(1.0, 256.0 / 260.0), 0.0).rgb;
+    // Lower down there is more shaded air and less glow.
+    return c * mix(vec3<f32>(1.0), vec3<f32>(0.58, 0.68, 0.82), smoothstep(0.0, 0.45, -d.y));
+}
+
+// Thin streaks of cloud far above the others: by day a few white wisps, and the last to glow after sunset.
+fn high_clouds(d: vec3<f32>) -> vec4<f32> {
+    if clouds_on != 1u || d.y < 0.05 || frame.rain > 0.95 {
+        return vec4<f32>(0.0);
+    }
+    let eye = cloud_camera();
+    // In tiles; whole numbers, so that nothing jumps where the clouds' place starts over.
+    let p = (eye.xz + d.xz * ((1500.0 - min(eye.y, 1000.0)) / d.y)) / CLOUD_TILE;
+    let where_ = textureSampleLevel(land, land_sampler, p + vec2<f32>(0.37, 0.11), 0.0).g;
+    let much = smoothstep(0.42, 0.80, where_);
+    if much <= 0.0 {
+        return vec4<f32>(0.0);
+    }
+    let bend = vec2<f32>(where_ * 0.35, 0.0);
+    let streak = textureSampleLevel(land, land_sampler, vec2<f32>(p.x + 2.0 * p.y, 5.0 * p.y - 3.0 * p.x) + bend, 0.0).g;
+    let fine = textureSampleLevel(land, land_sampler, vec2<f32>(3.0 * p.x + 5.0 * p.y, 17.0 * p.y - 9.0 * p.x) + bend * 3.0, 0.0).g;
+    let a = much * smoothstep(0.38, 0.95, streak * 0.68 + fine * 0.42) * smoothstep(0.05, 0.30, d.y) * (1.0 - frame.rain);
+    return vec4<f32>(textureLoad(skymap, vec2<i32>(8, 258), 0).rgb, a * 0.62);
 }
 
 // The clouds in direction `d`: rgb their light, a how much of what lies behind they hide.
@@ -89,7 +111,8 @@ fn round_near(x: f32) -> f32 {
 // The sky with its clouds, for what mirrors it.
 fn sky_and_clouds(d: vec3<f32>) -> vec3<f32> {
     let c = clouds_toward(d);
-    return mix(sky_color(d), c.rgb, c.a);
+    let h = high_clouds(d);
+    return mix(mix(sky_color(d), h.rgb, h.a), c.rgb, c.a);
 }
 
 // What fills the view past the fog where it is not the sky, linear: vanilla's colour, but clear turquoise under

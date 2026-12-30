@@ -19,7 +19,7 @@ fn sky_memory() -> vec4<f32> {
 
 fn rainbow_light(d: vec3<f32>, wet: f32) -> vec3<f32> {
     let sun = frame.sun_direction;
-    let much = smoothstep(0.08, 0.5, wet) * sq(1.0 - frame.rain) * smoothstep(0.0, 0.10, sun.y) * smoothstep(-0.02, 0.05, d.y);
+    let much = smoothstep(0.08, 0.5, wet) * sq(1.0 - frame.rain) * smoothstep(0.0, 0.10, sun.y) * smoothstep(0.01, 0.12, d.y);
     if !rainbow || much <= 0.0 {
         return vec3<f32>(0.0);
     }
@@ -50,10 +50,10 @@ fn aurora_light(d: vec3<f32>, here: f32) -> vec3<f32> {
         let p = way * (1.0 + 0.55 * h);
         let bend = textureSampleLevel(land, land_sampler, p * 0.021 + vec2<f32>(5.0, 3.0) * hour, 0.0).ba - vec2<f32>(0.5);
         let line = textureSampleLevel(land, land_sampler, p * 0.016 + bend * 0.02 + vec2<f32>(-3.0, 4.0) * hour, 0.0).g - 0.5;
-        let wall = exp(-sq(line * 26.0));
-        let folds = 0.35 + 1.3 * textureSampleLevel(land, land_sampler, p * 0.13 + vec2<f32>(17.0, -11.0) * hour, 0.0).g;
+        let wall = exp(-sq(line * 44.0));
+        let folds = 0.15 + 2.6 * sq(textureSampleLevel(land, land_sampler, p * 0.21 + vec2<f32>(17.0, -11.0) * hour, 0.0).g);
         let tall = smoothstep(0.0, 0.07, h) * exp(-h * 2.6);
         sum += mix(vec3<f32>(0.05, 0.62, 0.26), vec3<f32>(0.34, 0.10, 0.62), smoothstep(0.12, 0.75, h)) * (wall * folds * tall);
     }
-    return sum * (much * 0.085);
+    return sum * (much * 0.26);
 }

@@ -33,7 +33,7 @@ fn trace_mirror(position: vec3<f32>, way: vec3<f32>) -> vec4<f32> {
     l.around = (land_sky() + land_beam() * 0.085) * pow(level.y, 1.25) + vec3<f32>(1.36, 0.94, 0.52) * (lamp_strength(level.x) * lamp_light) + vec3<f32>(0.01);
 //#if super
     let there = hit.position + hit.normal * 0.02;
-    let lamp = lamp_color(vec3<f32>(0.0), there + hit.normal * 0.5) * (pow(level.x, 1.35) * lamp_light);
+    let lamp = lamp_color(vec3<f32>(0.0), there + hit.normal * 0.5) * (lamp_strength(level.x) * 0.87 * lamp_light);
     l.around = land_sky() * pow(level.y, 1.25) + lamp + vec3<f32>(0.01);
     if frame.dimension != 0 {
         // As `light_at` does it, with the light vanilla has where the mirror is.
@@ -54,7 +54,7 @@ fn trace_mirror(position: vec3<f32>, way: vec3<f32>) -> vec4<f32> {
 // How strongly a lamp of this level shines at a distance: vanilla's fall, one level a block, in this pack's curve.
 fn lamp_power(level: f32, away: f32) -> f32 {
     let x = clamp((level - away) / 15.0, 0.0, 1.0);
-    return pow(x / (4.0 - 3.0 * x), 1.35) * 1.15;
+    return lamp_strength(x / (4.0 - 3.0 * x));
 }
 fn lamp_hue_of(color: vec3<f32>) -> vec3<f32> {
     let warm = vec3<f32>(1.36, 0.94, 0.52);

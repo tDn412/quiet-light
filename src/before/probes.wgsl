@@ -68,7 +68,7 @@ fn compute(input: ComputeInput) {
             let colour = select(bare, shaded, max(bare.r, max(bare.g, bare.b)) > 1.02);
             let level = light_curve(hit.light);
             let there = hit.position + hit.normal * 0.02;
-            var on = lamp_tone(there + hit.normal * 0.5) * (pow(level.x, 1.35) * 0.55 * lamp_light) + bounced(there, hit.normal);
+            var on = lamp_tone(there + hit.normal * 0.5) * (pow(level.x, 1.2) * 0.80 * lamp_light) + bounced(there, hit.normal);
             if overworld {
                 on += sky * (0.45 * pow(level.y, 1.25));
                 let facing = dot(hit.normal, frame.light_direction);

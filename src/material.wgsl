@@ -60,6 +60,31 @@ fn pixel_grain(screen: vec2<f32>) -> f32 {
 }
 //#end
 
+//#if standard ultra rt
+override relief: f32 = 1.0;
+// Small bumps from the texture itself: a bright texel stands higher than a dark one, and its edges lean. The normal
+// of the face, leaned at this point; w how much there is of it here.
+fn bumps(input: MaterialInput) -> vec4<f32> {
+    let much = relief * (1.0 - smoothstep(9.0, 24.0, length(input.position)));
+    if much <= 0.0 {
+        return vec4<f32>(input.normal, 0.0);
+    }
+    let size = max(block_texture_size(), vec2<f32>(1.0));
+    let at = input.uv * size;
+    let to = select(vec2<f32>(-1.0), vec2<f32>(1.0), fract(at) > vec2<f32>(0.5));
+    let here = clamp((floor(at) + vec2<f32>(0.5)) / size, vec2<f32>(0.0), vec2<f32>(1.0));
+    let last = vec2<f32>(1.0) - vec2<f32>(0.5) / size;
+    let beside = clamp(here + to / size, vec2<f32>(0.5) / size, last);
+    let own = pow(luma(input.albedo.rgb), 0.4545);
+    let x = pow(luma(block_texture_level(vec2<f32>(beside.x, here.y), 0.0).rgb), 0.4545);
+    let y = pow(luma(block_texture_level(vec2<f32>(here.x, beside.y), 0.0).rgb), 0.4545);
+    let lean = clamp((vec2<f32>(x, y) - vec2<f32>(own)) * to * 2.6, vec2<f32>(-0.7), vec2<f32>(0.7)) * much;
+    let across = input.tangent.xyz;
+    let down = cross(input.normal, across) * input.tangent.w;
+    return vec4<f32>(normalize(input.normal - across * lean.x - down * lean.y), much);
+}
+//#end
+
 fn material(input: MaterialInput) -> Surface {
 //#if ultra rt
     grain = pixel_grain(input.screen);
@@ -74,7 +99,7 @@ fn material(input: MaterialInput) -> Surface {
     }
 //#if super
     if shadows && frame.has_ray_tracing == 1u && input.emission <= 0.0 && input.fluid != 2u && length(input.position) < 60.0 {
-        lamps_seen = lamps_traced(input.position + select(vec3<f32>(0.0), vec3<f32>(0.0, 0.15, 0.0), up), face, up, input.light.x, input.colored_light);
+        lamps_seen = lamps_traced(input.position + select(face * select(0.0, 0.07, (input.tags & LEAF_TAG) != 0u), vec3<f32>(0.0, 0.15, 0.0), up), face, up, input.light.x, input.colored_light);
     }
 //#end
 //#end
@@ -96,6 +121,16 @@ fn material(input: MaterialInput) -> Surface {
     } else if (input.tags & LEAF_TAG) != 0u {
         facing = max(facing, 0.22) * 0.9 + 0.1;
     }
+
+//#if standard ultra rt
+    var bump = vec4<f32>(normal, 0.0);
+    if relief > 0.0 && !plant && (input.tags & LEAF_TAG) == 0u && input.fluid == 0u && !input.translucent && input.emission <= 0.0 {
+        bump = bumps(input);
+        if facing > 0.0 {
+            facing = max(dot(bump.xyz, frame.light_direction), 0.0);
+        }
+    }
+//#end
 
     let base = input.albedo.rgb * input.shaded_tint.rgb;
     var color: vec3<f32>;
@@ -119,7 +154,22 @@ fn material(input: MaterialInput) -> Surface {
             let through = pow(max(dot(normalize(input.position), frame.light_direction), 0.0), 5.0);
             l.beam *= vec3<f32>(1.0) + vec3<f32>(1.15, 1.25, 0.45) * through;
         }
+//#if standard ultra rt
+        if bump.w > 0.0 {
+            // In the shade the light comes from above and a little from one side.
+            l.around *= clamp(1.0 + dot(bump.xyz - normal, vec3<f32>(0.35, 0.80, 0.50)) * 0.75, 0.6, 1.4);
+        }
+//#end
         color = shine(base, normal, l);
+//#if standard ultra rt
+        if bump.w > 0.0 && l.beam.g > 0.01 {
+            // The sun's sheen, clearest on pale smooth blocks and on wet ones.
+            let h = normalize(frame.light_direction - normalize(input.position));
+            let wet = frame.wetness * step(0.85, input.light.y);
+            let edge = 0.35 + 2.2 * pow(1.0 - max(dot(h, frame.light_direction), 0.0), 3.0);
+            color += l.beam * (pow(max(dot(bump.xyz, h), 0.0), 26.0) * edge * bump.w * (0.05 + 0.30 * luma(input.albedo.rgb) + 0.25 * wet));
+        }
+//#end
         // The waves above throw moving light on what lies under water.
         if frame.eye_in == 1u && normal.y > 0.5 && input.light.y > 0.3 {
             let p = vec2<f32>(vec2<i32>(frame.camera_block.x, frame.camera_block.z) & vec2<i32>(4095)) + frame.camera_fraction.xz + input.position.xz;

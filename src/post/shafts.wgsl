@@ -1,4 +1,5 @@
 // Light shafts: walks from the camera toward the pixel and counts how much of the way lies in the beam.
+override coloured_glass: bool = true;
 //#if standard
 const STEPS: i32 = 8;
 //#else
@@ -31,15 +32,21 @@ fn post(input: PostInput) -> vec4<f32> {
     // Low ground gathers mist in the morning, in the evening and after rain.
     let damp = mist * max(1.0 - smoothstep(0.05, 0.5, abs(frame.light_direction.y)), 0.7 * frame.wetness);
 //#end
-    var sum = 0.0;
+    var sum = vec3<f32>(0.0);
+    let size = vec2<f32>(textureDimensions(shadow_color));
     for (var i = 0; i < STEPS; i++) {
         let at = dir * reach * (f32(i) + start) / f32(STEPS);
         let p = shadow_position(at);
+        var hue = vec3<f32>(1.0);
+        if coloured_glass && textureSampleCompareLevel(shadow_map_translucent, shadow_sampler, p.xy, p.z) < 0.5 {
+            let c = textureLoad(shadow_color, clamp(vec2<i32>(p.xy * size), vec2<i32>(0), vec2<i32>(size) - vec2<i32>(1)), 0);
+            hue = select(mix(vec3<f32>(1.0), c.rgb / max(max(c.r, max(c.g, c.b)), 0.02), sat1(c.a * 2.0)), vec3<f32>(1.0), c.a > 0.995);
+        }
 //#if standard
-        sum += textureSampleCompareLevel(shadow_map, shadow_sampler, p.xy, p.z);
+        sum += textureSampleCompareLevel(shadow_map, shadow_sampler, p.xy, p.z) * hue;
 //#else
         let thick = 1.0 + 1.6 * damp * exp(-max(at.y + frame.camera_position.y - 62.0, 0.0) / 14.0);
-        sum += textureSampleCompareLevel(shadow_map, shadow_sampler, p.xy, p.z) * thick;
+        sum += textureSampleCompareLevel(shadow_map, shadow_sampler, p.xy, p.z) * thick * hue;
 //#end
     }
     // Shafts show most looking toward the light.
