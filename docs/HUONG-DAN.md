@@ -118,8 +118,8 @@ thường, nước ở độ cao khác cũng vậy. Từ Ultra trở lên phản
 **Vì sao đèn đặt trong nhà ở bản thường toàn màu vàng ấm?** Đọc màu của đèn đặt trong thế giới tốn sức máy, nên chỉ từ Ultra trở lên mới làm
 việc này. Đèn cầm trên tay có màu riêng ở mọi bản.
 
-**Vì sao ở Super Ultra vừa đặt hay phá block thì ánh sáng đổi từ từ?** Ánh sáng dội được tính dần qua nhiều khung hình, mất khoảng một
-đến hai giây để ổn định.
+**Vì sao ở Super Ultra vừa đặt hay phá block thì ánh sáng đổi từ từ?** Ánh sáng dội được tính dần qua nhiều khung hình, mất vài
+giây để ổn định, máy chậm thì lâu hơn.
 
 **Bản đèn màu `quiet_light_lamps` đâu rồi?** Ultra thay cho nó.
 

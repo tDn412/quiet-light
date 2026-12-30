@@ -35,9 +35,9 @@ fn compute(input: ComputeInput) {
     let w = first + ((c - first) & (size - vec3<i32>(1)));
     let slot = probe_slot(w);
     let place = probe_place(w);
-    // Nothing to work out inside a block. Plants, leaves (1 to 4) and lamps (10 on) leave room for light.
+    // Nothing to work out inside a block. Listed plants, leaves (1 to 4) and small lamps (10 to 29) leave room for light.
     let b = block_at(block_cell(vec3<f32>(w - frame.camera_block) + vec3<f32>(0.5) - frame.camera_fraction));
-    if b.filled && b.fluid == BLOCK_FLUID_NONE && b.material == 0u {
+    if b.filled && b.fluid == BLOCK_FLUID_NONE && (b.material == 0u || b.material >= 30u) {
         for (var i = 0u; i < 6u; i++) {
             probes[slot + i] = PROBE_NONE;
         }

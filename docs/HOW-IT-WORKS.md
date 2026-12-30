@@ -59,18 +59,20 @@ a wall does not show as light.
 
 ## Super Ultra: light that bounces, lamps with shadows, mirrors
 
-Everything in RT, and three more things done with rays. Without ray tracing they are left out, and the picture is Ultra's,
-except that water then mirrors only what is on screen.
+Everything in RT, and three more things done with rays. Without ray tracing they are left out, and the picture is close to
+Ultra's: the clouds and the shadow map are finer, and water mirrors only what is on screen.
 
 **Bounced light.** Around the camera stands a grid of light probes, one a block, 128x64x128, each tied to its place in the world. A probe
 holds the light that arrives on six faces, as six numbers of 32 bits. Each frame an eighth of the probes sends 16 rays each. What a ray meets
 gives back its colour times the light there: sky, sun (one more ray), lamps, and what the probes already hold, so light bounces on and on.
-A probe goes through the same 128 directions round after round, and shows only whole rounds, evened out with the open cells beside it: that keeps its light still. One inside a block counts for nothing.
+A probe goes through the same 128 directions round after round, and shows only whole rounds, evened out with the open cells beside it:
+that keeps its light still. One inside a block counts for nothing.
 The probes hold bounced light only: a ray that meets nothing adds nothing, because sky light still comes from vanilla's level as in the
 other editions. That keeps the brightness close to theirs. Past about 50 blocks sideways and 25 up or down it fades into Ultra's light.
 
-**Lamps.** Horizon lists the lamps near each point. As in vanilla the strongest rules, and the others together add no more than a third. The four that would give most get a ray each. What a ray may take away fades out toward the
-fifth lamp's share, so nothing jumps where two lamps trade places. A seventh of vanilla's lamp light always stays, so no lit corner
+**Lamps.** Horizon lists the lamps near each point. As in vanilla the strongest rules, and the others together add no more than a third.
+The four that would give most get a ray each. What a ray counts for fades toward the fifth lamp's share, so little changes where two
+lamps trade places. A seventh of vanilla's lamp light always stays, so no lit corner
 goes black, and where vanilla has light that no listed lamp explains, such as beside lava, vanilla's is used.
 
 **Mirrors.** Water, puddles, glass, ice, metal and polished stone send one ray each. What it meets is lit by the probes and by a sun ray of its own.

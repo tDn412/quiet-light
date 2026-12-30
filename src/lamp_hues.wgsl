@@ -1,6 +1,6 @@
-// What a block gives off, by its [[materials]] id: the entries from 10 on in pack.toml.
+// What a block gives off, by its [[materials]] id: the entries from 10 on in pack.toml; from 30 on, whole blocks.
 fn gives(m: u32) -> vec3<f32> {
-    switch m {
+    switch select(m, m - 20u, m >= 30u) {
         case 10u: { return vec3<f32>(1.0, 0.60, 0.26); }
         case 11u: { return vec3<f32>(0.12, 0.62, 1.0); }
         case 12u: { return vec3<f32>(0.34, 1.0, 0.36); }

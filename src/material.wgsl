@@ -29,7 +29,7 @@ fn soak(input: MaterialInput, dry: vec3<f32>) -> vec3<f32> {
     let ripple = (textureSampleLevel(land, land_sampler, p * (455.0 / 4096.0) + vec2<f32>(frame.time * 0.05, 0.0), 0.0).ba - vec2<f32>(0.5)) * 0.10 * frame.rain / (1.0 + 0.05 * away);
     let turned = normalize(vec3<f32>(ripple.x, 1.0, ripple.y));
 //#if super
-    if frame.has_ray_tracing == 1u {
+    if frame.has_ray_tracing == 1u && shiny_blocks > 0.0 && frame.eye_in == 0u {
         mirror_much = mirror_share(-view.y) * (0.10 * rain + 0.75 * puddle) + 0.05 * puddle;
         mirror_turn = turned;
         let wet = dry * (1.0 - 0.28 * rain - 0.22 * puddle);
@@ -73,13 +73,13 @@ fn material(input: MaterialInput) -> Surface {
     }
 //#end
 //#end
+//#if super
+    plain_light = input.lightmap * 1.3;
+//#end
     if input.fluid == 1u && water_waves > 0.0 && input.normal.y > 0.7 && frame.eye_in == 0u {
         let w = water(input);
         return Surface(vec4<f32>(fogged(w.rgb, input.position, input.light.y), w.a));
     }
-//#if super
-    plain_light = input.lightmap * 1.3;
-//#end
     // Crossed plants have slanted normals that turn with the camera: light them as if from above.
     let axis = max(abs(input.normal.x), max(abs(input.normal.y), abs(input.normal.z)));
     let plant = axis < 0.9 && input.fluid == 0u;

@@ -6,7 +6,7 @@ Change one thing at a time, in this order:
 
 1. **Horizon's own resolution scale** to 75%.
 2. **The next lighter edition.**
-3. **Water reflections → off.** They draw part of the world a second time.
+3. **Water reflections → off.** They draw part of the world a second time (not in Super Ultra, where rays do it).
 4. **Shadow distance** and **Shadow resolution**, one step down each.
 5. **Light shafts**, **Glow** and **Contact darkness → 0.** At 0 their passes are skipped altogether.
 6. **Shadows → off.** The largest change to the picture.

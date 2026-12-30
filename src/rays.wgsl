@@ -66,7 +66,7 @@ const PICKS: i32 = 4;
 
 // The light of the lamps around a point, each behind what stands in its way. As in vanilla the strongest rules and the
 // rest add little: ten lanterns are not ten times as bright. The four that give most get a ray each; what a ray counts for
-// fades out toward the fifth, so nothing jumps where two trade places. Lamps past the fourth are taken to be as hidden as those.
+// fades out toward the fifth, so little changes where two trade places. Lamps past the fourth are taken to be as hidden as those.
 // w: how far to trust it. Where vanilla has light that no lamp in the list explains (lava, lamps far off), it falls to 0.
 fn lamps_traced(position: vec3<f32>, normal: vec3<f32>, plant: bool, level: f32, held: vec3<f32>) -> vec4<f32> {
     var much: array<f32, 5>;

@@ -26,8 +26,7 @@ clear turquoise water. One look in five editions, from old laptops to the newest
 | Smooth edges | turn on the game's TAA or FXAA | built in | built in, over several frames | as Ultra | as Ultra |
 
 Not sure? Take **Quiet Light**, and go down to **Lite** if it runs slowly. On a card without
-ray tracing, RT looks like Ultra, and so does Super Ultra, though its water then
-mirrors only what is on screen. **Super Ultra has not been run on an RTX 40 card yet**: it was made and checked
+ray tracing, RT looks like Ultra, and Super Ultra nearly so. **Super Ultra has not been run on an RTX 40 card yet**: it was made and checked
 on a laptop, where it looks right but is far too slow to play.
 
 ## Install

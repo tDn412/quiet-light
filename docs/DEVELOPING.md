@@ -63,7 +63,8 @@ with lamps, the Nether and the End.
 file that uses it. The default beside `override` should match the manifest. A `choice` arrives as the position in its list, starting from 0.
 
 **Change a lamp's colour.** For lamps in the hand, edit its `[[lights]]` entry. For placed lamps from Ultra up, find the lamp's
-`[[materials]]` id in `src/pack.toml` and edit that number in `gives` in `src/lamp_hues.wgsl`.
+`[[materials]]` id in `src/pack.toml` and edit that number in `gives` in `src/lamp_hues.wgsl`. An id from 30 on is a whole block with the
+light of the id 20 lower.
 
 **Make another plant sway.** Add its sprite to the matching `[[materials]]` list: 1 leaves, 2 low plants, 3 and 4 the lower and
 upper halves of tall plants.

@@ -387,7 +387,12 @@ sprites = [
 # torches and flames
 [[materials]]
 id = 10
-sprites = ["block/torch", "block/lantern", "block/campfire_fire", "block/campfire_log_lit", "block/fire_0", "block/fire_1", "block/jack_o_lantern", "block/*candle_lit", "block/furnace_front_on", "block/smoker_front_on", "block/blast_furnace_front_on", "block/magma"]
+sprites = ["block/torch", "block/lantern", "block/campfire_fire", "block/campfire_log_lit", "block/fire_0", "block/fire_1", "block/*candle_lit"]
+
+# the same, whole blocks: the light of an id from 30 on is that of the id 20 lower, and no light probe lives inside
+[[materials]]
+id = 30
+sprites = ["block/jack_o_lantern", "block/furnace_front_on", "block/smoker_front_on", "block/blast_furnace_front_on", "block/magma"]
 
 # soul fire
 [[materials]]
@@ -407,27 +412,43 @@ sprites = ["block/redstone_torch"]
 # golden lamps
 [[materials]]
 id = 14
-sprites = ["block/glowstone", "block/shroomlight", "block/redstone_lamp_on", "block/ochre_froglight_*", "block/*copper_bulb_lit*", "block/cave_vines_lit", "block/cave_vines_plant_lit"]
+sprites = ["block/cave_vines_lit", "block/cave_vines_plant_lit"]
+
+[[materials]]
+id = 34
+sprites = ["block/glowstone", "block/shroomlight", "block/redstone_lamp_on", "block/ochre_froglight_*", "block/*copper_bulb_lit*"]
 
 # sea light
 [[materials]]
 id = 15
-sprites = ["block/sea_lantern", "block/beacon", "block/conduit", "block/sea_pickle"]
+sprites = ["block/beacon", "block/conduit", "block/sea_pickle"]
+
+[[materials]]
+id = 35
+sprites = ["block/sea_lantern"]
 
 # green light
 [[materials]]
 id = 16
-sprites = ["block/verdant_froglight_*", "block/glow_lichen"]
+sprites = ["block/glow_lichen"]
+
+[[materials]]
+id = 36
+sprites = ["block/verdant_froglight_*"]
 
 # pink froglight
 [[materials]]
-id = 17
+id = 37
 sprites = ["block/pearlescent_froglight_*"]
 
 # portals and amethyst
 [[materials]]
 id = 18
-sprites = ["block/nether_portal", "block/crying_obsidian", "block/respawn_anchor_side*", "block/amethyst_cluster", "block/*_amethyst_bud"]
+sprites = ["block/nether_portal", "block/amethyst_cluster", "block/*_amethyst_bud"]
+
+[[materials]]
+id = 38
+sprites = ["block/crying_obsidian", "block/respawn_anchor_side*"]
 
 # end rods
 [[materials]]
@@ -437,7 +458,11 @@ sprites = ["block/end_rod"]
 # sculk
 [[materials]]
 id = 20
-sprites = ["block/sculk_catalyst_side*", "block/sculk_sensor_tendril_active"]
+sprites = ["block/sculk_sensor_tendril_active"]
+
+[[materials]]
+id = 40
+sprites = ["block/sculk_catalyst_side*"]
 
 #end
 # The colour each lamp throws on what is around it. Horizon gives a lamp the first entry that names it.
