@@ -37,7 +37,8 @@ fn trace_mirror(position: vec3<f32>, way: vec3<f32>) -> vec4<f32> {
     l.around = land_sky() * pow(level.y, 1.25) + lamp + vec3<f32>(0.01);
     if frame.dimension != 0 {
         // As `light_at` does it, with the light vanilla has where the mirror is.
-        l.around = mix(plain_light, max(plain_light * 0.45, lamp), smoothstep(0.0, 0.6, level.x) * 0.75);
+        let plain = other_light(plain_light, hit.position, hit.normal);
+        l.around = mix(plain, max(plain * 0.45, lamp), smoothstep(0.0, 0.6, level.x) * 0.75);
     }
     l.around += bounced(there, hit.normal) * bounce_light;
     let facing = dot(hit.normal, frame.light_direction);

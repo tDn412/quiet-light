@@ -88,9 +88,26 @@ fn moon_light(d: vec3<f32>, m: vec3<f32>) -> vec4<f32> {
     return vec4<f32>(vec3<f32>(1.0, 0.98, 0.90) * (ground * lit * 1.15 + 0.012), edge);
 }
 
+// The End's sky: a torn band of violet and teal light, and stars.
+fn end_lights(d: vec3<f32>) -> vec3<f32> {
+    let wide = textureSampleLevel(puffs, puffs_sampler, d * 0.23 + vec3<f32>(0.5), 0.0);
+    let fine = textureSampleLevel(puffs, puffs_sampler, d * 0.71 + wide.rgb * 0.18, 0.0);
+    let band = exp(-sq(dot(d, vec3<f32>(0.36, 0.66, 0.66)) * 2.3 + (wide.g - 0.5) * 1.3));
+    let much = band * smoothstep(0.25, 0.95, fine.r * 0.6 + wide.r * 0.5);
+    let hue = mix(vec3<f32>(0.34, 0.10, 0.62), vec3<f32>(0.05, 0.42, 0.46), smoothstep(0.35, 0.70, fine.g));
+    return hue * (much * 0.55) + star_light(d) * (0.7 * stars);
+}
+
 fn sky(input: SkyInput) -> vec4<f32> {
     if frame.dimension == 0 && frame.eye_in == 1u {
         return vec4<f32>(murk(), input.color.a);
+    }
+    if is_other() && frame.eye_in == 0u {
+        var c = other_sky(input.direction);
+        if frame.dimension == 1 {
+            c += end_lights(input.direction);
+        }
+        return vec4<f32>(c * (1.0 - max(frame.blindness, frame.darkness)), input.color.a);
     }
     if frame.dimension != 0 || frame.eye_in != 0u {
         return input.color;

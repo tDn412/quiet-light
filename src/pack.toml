@@ -74,7 +74,7 @@ lights = true
 
 [sky]
 file = "sky.wgsl"
-files = ["cloud_shape.wgsl", "sky_read.wgsl"]
+files = ["cloud_shape.wgsl", "sky_read.wgsl", "other_worlds.wgsl"]
 reads = ["skymap", "clouds"]
 clouds = { option = "clouds_on", values = [2] }
 sun = false
@@ -89,12 +89,12 @@ translucent_coverage = "pack" # clear glass has a mirror too
 #end
 #if rt
 #if super
-files = ["cloud_shape.wgsl", "sky_read.wgsl", "lamp_hues.wgsl", "gi.wgsl", "lighting.wgsl", "rays.wgsl", "water.wgsl"]
+files = ["cloud_shape.wgsl", "sky_read.wgsl", "other_worlds.wgsl", "lamp_hues.wgsl", "gi.wgsl", "lighting.wgsl", "rays.wgsl", "water.wgsl"]
 #else
-files = ["cloud_shape.wgsl", "sky_read.wgsl", "lighting.wgsl", "rays.wgsl", "water.wgsl"]
+files = ["cloud_shape.wgsl", "sky_read.wgsl", "other_worlds.wgsl", "lighting.wgsl", "rays.wgsl", "water.wgsl"]
 #end
 #else
-files = ["cloud_shape.wgsl", "sky_read.wgsl", "lighting.wgsl", "water.wgsl"]
+files = ["cloud_shape.wgsl", "sky_read.wgsl", "other_worlds.wgsl", "lighting.wgsl", "water.wgsl"]
 #end
 #if ultra rt
 #if super
@@ -112,9 +112,9 @@ file = "vertex.wgsl"
 [entity]
 file = "entity.wgsl"
 #if super
-files = ["cloud_shape.wgsl", "sky_read.wgsl", "gi.wgsl", "lighting.wgsl", "look.wgsl"]
+files = ["cloud_shape.wgsl", "sky_read.wgsl", "other_worlds.wgsl", "gi.wgsl", "lighting.wgsl", "look.wgsl"]
 #else
-files = ["cloud_shape.wgsl", "sky_read.wgsl", "lighting.wgsl", "look.wgsl"]
+files = ["cloud_shape.wgsl", "sky_read.wgsl", "other_worlds.wgsl", "lighting.wgsl", "look.wgsl"]
 #end
 #if ultra rt
 #if super
@@ -223,7 +223,7 @@ writes = ["lamps"]
 #if super
 [[before_world]]
 file = "before/probes.wgsl"
-files = ["cloud_shape.wgsl", "sky_read.wgsl", "gi.wgsl"]
+files = ["cloud_shape.wgsl", "sky_read.wgsl", "other_worlds.wgsl", "gi.wgsl"]
 name = "Bounced light"
 option = "bounce_light"
 dispatch = [128, 64, 16]
@@ -752,6 +752,13 @@ default = 0.8
 min = 0.0
 max = 1.0
 step = 0.05
+
+[[options]]
+id = "other_worlds"
+name = "Nether and End"
+description = "Quiet Light's own light, haze and sky in the Nether and the End. Off keeps Minecraft's."
+type = "bool"
+default = true
 
 [[options]]
 id = "wind"

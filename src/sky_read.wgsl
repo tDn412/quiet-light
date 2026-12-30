@@ -155,6 +155,9 @@ fn mist_before(position: vec3<f32>, away: f32) -> f32 {
 }
 fn fogged(color: vec3<f32>, position: vec3<f32>, open: f32) -> vec3<f32> {
     let amount = vanilla_fog(position);
+    if is_other() && frame.eye_in == 0u && frame.blindness <= 0.0 && frame.darkness <= 0.0 {
+        return other_haze(color, position, amount);
+    }
     if !open_air() {
         return to_linear(mix(to_display(color), to_display(murk()), amount));
     }
