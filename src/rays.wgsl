@@ -141,8 +141,8 @@ fn lamps_traced(position: vec3<f32>, normal: vec3<f32>, plant: bool, level: f32,
         let to = place[k] + vec3<f32>(spot.x, spot.x * 0.4 - spot.y * 0.6, spot.y) - start;
         let away = length(to);
         let way = to / max(away, 1e-3);
-        // Up to where the lamp's own block begins.
-        let long = away - select(0.52, 0.1, carried[k]) / max(abs(way.x), max(abs(way.y), abs(way.z))) - 0.02;
+        // Up to where the lamp's own block begins, counted from its middle: half a block and the spot's 0.13.
+        let long = away - select(0.66, 0.1, carried[k]) / max(abs(way.x), max(abs(way.y), abs(way.z))) - 0.02;
         if long <= 0.02 || !trace_any_layers(start, way, long, select(RAY_SOLID | RAY_ENTITY, RAY_SOLID, carried[k] || !mob_shadows)) {
             seen += lamp_hue_of(hue[k]) * part;
         }
