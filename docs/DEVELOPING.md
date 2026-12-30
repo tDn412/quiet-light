@@ -87,5 +87,5 @@ there is no `linear_sampler`: sample with a texture's own. Do not read component
 
 ## Not tested yet
 
-As of 1.0.0: Ultra and RT on a strong graphics card, Super Ultra on any RTX card, HDR displays, resource packs with their own water, natural caves on foot, and any
+The last build of 1.1.0 in the game: Ultra's bounced light was looked at a few changes earlier, RT's not at all. Also, since 1.0.0: Ultra and RT on a strong graphics card, Super Ultra on any RTX card, HDR displays, resource packs with their own water, natural caves on foot, and any
 machine other than the laptop described in [Performance](PERFORMANCE.md).

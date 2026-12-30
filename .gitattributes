@@ -1,0 +1,4 @@
+# The same bytes on every system, or the same sources would build different packs.
+* text=auto eol=lf
+*.png binary
+*.jpg binary

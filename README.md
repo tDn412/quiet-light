@@ -1,14 +1,48 @@
 # Quiet Light
 
-Vibrant light for [Horizon](https://playhorizon.dev): deep blue skies with drifting clouds, sun shadows, golden evenings and
-clear turquoise water. One look in five editions, from old laptops to the newest graphics cards. Written for shader API 0.2.
+[![Release](https://img.shields.io/github/v/release/tDn412/quiet-light)](https://github.com/tDn412/quiet-light/releases/latest)
+[![Licence: MIT](https://img.shields.io/badge/licence-MIT-blue)](LICENSE)
+![Shader API 0.2](https://img.shields.io/badge/Horizon_shader_API-0.2-6a5acd)
+
+Vibrant light for [Horizon](https://playhorizon.dev): deep blue skies with drifting clouds, soft sun shadows, golden evenings and clear
+turquoise water. One look in five editions, from old laptops to the newest graphics cards.
+
+**[Download](https://github.com/tDn412/quiet-light/releases/latest)** · **[Hướng dẫn tiếng Việt](docs/HUONG-DAN.md)** · [Performance](docs/PERFORMANCE.md) · [Changelog](CHANGELOG.md)
 
 ![Day: off and on](https://raw.githubusercontent.com/tDn412/quiet-light/main/images/day.jpg)
-![Evening: off and on](https://raw.githubusercontent.com/tDn412/quiet-light/main/images/evening.jpg)
-![Ultra: a lake, and coloured lamps](https://raw.githubusercontent.com/tDn412/quiet-light/main/images/water-lamps.jpg)
-![Super Ultra: mirrors, and lamps that cast shadows](https://raw.githubusercontent.com/tDn412/quiet-light/main/images/super-ultra.jpg)
+*Day, without a pack and with Quiet Light Ultra.*
 
-*In-game screenshots at default settings: Quiet Light Ultra, the last one Super Ultra. Left of each of the first two: without a pack.*
+![Sunset, and northern lights](https://raw.githubusercontent.com/tDn412/quiet-light/main/images/skies.jpg)
+*A sunset, and northern lights on a night without a moon.*
+
+![A rainbow, and sunlight through stained glass](https://raw.githubusercontent.com/tDn412/quiet-light/main/images/rainbow-glass.jpg)
+*A rainbow after rain, and sunlight through stained glass.*
+
+![The End and the Nether](https://raw.githubusercontent.com/tDn412/quiet-light/main/images/other-worlds.jpg)
+*The End and a warped forest in the Nether.*
+
+![Bounced light: off and on](https://raw.githubusercontent.com/tDn412/quiet-light/main/images/bounced-light.jpg)
+*Bounced light in Ultra, off and on. No ray tracing hardware needed.*
+
+<details>
+<summary>More pictures</summary>
+
+![Evening: off and on](https://raw.githubusercontent.com/tDn412/quiet-light/main/images/evening.jpg)
+*Evening, without a pack and with Quiet Light Ultra.*
+
+![Ultra: a lake, and coloured lamps](https://raw.githubusercontent.com/tDn412/quiet-light/main/images/water-lamps.jpg)
+*Quiet Light Ultra: a lake, and coloured lamps.*
+
+![Super Ultra: mirrors, and lamps that cast shadows](https://raw.githubusercontent.com/tDn412/quiet-light/main/images/super-ultra.jpg)
+*Quiet Light Super Ultra: mirrors, and lamps that cast shadows.*
+
+</details>
+
+In-game screenshots from 1.0.0 and from development builds of 1.1.0.
+
+> **The latest release is 1.0.0.** This page and the source describe 1.1.0, which is not released yet. New in it: bounced light in Ultra and RT, relief on blocks,
+> light through stained glass, rainbows, northern lights, and the look of the Nether and the End. The [changelog](CHANGELOG.md) lists it all.
+> To try it now, [build it](#source-code).
 
 ## Which edition
 
@@ -28,9 +62,12 @@ clear turquoise water. One look in five editions, from old laptops to the newest
 | Mirrors in glass, ice, metal, polished stone, puddles | | | | | yes |
 | Smooth edges | turn on the game's TAA or FXAA | built in | built in, over several frames | as Ultra | as Ultra |
 
-Not sure? Take **Quiet Light**, and go down to **Lite** if it runs slowly. On a card without
-ray tracing, RT looks like Ultra, and Super Ultra nearly so, without the bounced light. **Super Ultra has not been run on an RTX 40 card yet**: it was made and checked
-on a laptop, where it looks right but is far too slow to play.
+Not sure? Take **Quiet Light**, and go down to **Lite** if it runs slowly. On a card without ray tracing, RT looks like Ultra, and Super
+Ultra nearly so, without the bounced light.
+
+**What has been tested.** The pack was made on a laptop with Radeon 680M graphics, on Linux. Ultra, RT and Super Ultra have not been
+measured on a strong graphics card yet, nor has Super Ultra been run on an RTX 40 card. Reports from other machines
+are [welcome](https://github.com/tDn412/quiet-light/issues).
 
 ## Install
 
@@ -39,20 +76,35 @@ on a laptop, where it looks right but is far too slow to play.
 3. In **Shader Packs…**, pick it, then tune it on its options page.
 4. For RT and Super Ultra, restart the game after picking it: Horizon turns ray tracing on only at the start.
 
-**Light from a torch in your hand** needs Horizon's own **Dynamic Lights**, which is off at first. With it on, every edition lights
-the ground around you in the colour of what you hold.
+- **Lite** leaves jagged edges to the game: turn on its TAA or FXAA.
+- **Light from a torch in your hand** needs Horizon's own **Dynamic Lights**, which is off at first.
+- **Too slow?** [Performance](docs/PERFORMANCE.md) says what to turn down first.
 
-## Documentation
+## Source code
 
-- [Hướng dẫn tiếng Việt](docs/HUONG-DAN.md): choosing an edition, every option, and common questions, in Vietnamese
-- [Performance](docs/PERFORMANCE.md): what to turn down first, and measurements
+Everything is here: the shaders in WGSL, the tool that builds the packs, and the tests. Building needs only Python 3.11 or newer.
+
+```sh
+git clone https://github.com/tDn412/quiet-light.git
+cd quiet-light
+python tools/build.py          # all five editions, to dist/
+python tools/build.py ultra    # or one: lite, standard, ultra, rt, super
+```
+
+| Folder | What is in it |
+| --- | --- |
+| `src/` | one source for all five editions: `pack.toml` is the manifest, `before/` runs before the world is drawn, `post/` after it |
+| `tools/` | the build, the checks, and `make_noise.py`, which makes the two noise textures |
+| `docs/` | the documentation |
+| `images/` | the pictures on this page |
+
 - [How it works](docs/HOW-IT-WORKS.md): sky, clouds, light, water, and how frames are gathered
-- [Developing](docs/DEVELOPING.md): building, testing and changing the pack
-- [Changelog](CHANGELOG.md)
+- [Developing](docs/DEVELOPING.md): testing and changing the pack
+- [Contributing](CONTRIBUTING.md): reporting a problem, sending a change
 
-## Thanks
+## Credits
 
-All code here is written for this pack. It stands on published ideas:
+The code is written for this pack. It stands on published ideas:
 
 - The sky's formula is fitted to an atmosphere model after Sébastien Hillaire, *A Scalable and Production Ready Sky and Atmosphere
   Rendering Technique* (2020).
@@ -61,4 +113,10 @@ All code here is written for this pack. It stands on published ideas:
 - Gathering frames follows Brian Karis, *High Quality Temporal Supersampling* (2014).
 - The interleaved noise is Jorge Jimenez's (2014), and the small hashes are Dave Hoskins's.
 
-MIT licence.
+## Licence
+
+[MIT](LICENSE), © 2026 tDn412. It covers the shaders, the tools, the noise textures and the icon: use, change and share them, also in packs
+of your own, as long as the copyright and licence notice goes along.
+
+The screenshots show Minecraft's textures, which belong to Mojang. Quiet Light is not an official Minecraft product and is not approved by or
+associated with Mojang or Microsoft.
