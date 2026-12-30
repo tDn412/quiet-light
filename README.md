@@ -12,6 +12,15 @@ turquoise water. One look in five editions, from old laptops to the newest graph
 ![Day: off and on](https://raw.githubusercontent.com/tDn412/quiet-light/main/images/day.jpg)
 *Day, without a pack and with Quiet Light Ultra.*
 
+![Ultra: a village by the water](https://raw.githubusercontent.com/tDn412/quiet-light/main/images/ultra-village.jpg)
+*Quiet Light Ultra: a village by the water.*
+
+![Ultra: a savanna](https://raw.githubusercontent.com/tDn412/quiet-light/main/images/ultra-savanna.jpg)
+*Quiet Light Ultra: a savanna under high clouds.*
+
+![Super Ultra: mirrors, and lamps that cast shadows](https://raw.githubusercontent.com/tDn412/quiet-light/main/images/super-ultra.jpg)
+*Quiet Light Super Ultra: mirrors, and lamps that cast shadows.*
+
 ![Sunset, and northern lights](https://raw.githubusercontent.com/tDn412/quiet-light/main/images/skies.jpg)
 *A sunset, and northern lights on a night without a moon.*
 
@@ -32,9 +41,6 @@ turquoise water. One look in five editions, from old laptops to the newest graph
 
 ![Ultra: a lake, and coloured lamps](https://raw.githubusercontent.com/tDn412/quiet-light/main/images/water-lamps.jpg)
 *Quiet Light Ultra: a lake, and coloured lamps.*
-
-![Super Ultra: mirrors, and lamps that cast shadows](https://raw.githubusercontent.com/tDn412/quiet-light/main/images/super-ultra.jpg)
-*Quiet Light Super Ultra: mirrors, and lamps that cast shadows.*
 
 </details>
 
