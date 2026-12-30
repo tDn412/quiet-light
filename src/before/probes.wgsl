@@ -31,6 +31,7 @@ fn lamp_tone(at: vec3<f32>) -> vec3<f32> {
 //#else
 override shadows: bool = true;
 override coloured_glass: bool = true;
+const SUN_GAIN: f32 = 1.7;
 const STEPS: i32 = 44; // the most blocks a ray passes through
 
 // What stops a ray: anything but air, water, listed plants, small lamps, glass and the like (the ids below 30 in pack.toml).
@@ -106,6 +107,8 @@ fn met(start: vec3<f32>, way: vec3<f32>, outside: f32) -> vec4<f32> {
     if seen[solid] == probe_place(w) && seen[solid + select(2u, 1u, normal.y > 0.5)] != 0u {
         colour = seen_colour(seen[solid + select(2u, 1u, normal.y > 0.5)]);
     }
+    // A little more colour and more sun than there is: the eye should see where the light has been.
+    colour = clamp(mix(vec3<f32>(luma(colour)), colour, 1.25), vec3<f32>(0.0), vec3<f32>(0.85));
     // How open the place before it is: as drawn there last, or by the rays its own probe lost to the sky.
     let at = probe_slot(front);
     let known = probes[at + 6u] == probe_place(front);
@@ -132,10 +135,10 @@ fn met(start: vec3<f32>, way: vec3<f32>, outside: f32) -> vec4<f32> {
         let facing = dot(normal, frame.light_direction);
         let beam = land_beam();
         if facing > 0.0 && beam.g > 0.0005 {
-            on += beam * facing * beam_at(there, normal, open);
+            on += beam * (SUN_GAIN * facing) * beam_at(there, normal, open);
         }
     }
-    return vec4<f32>(clamp(min(colour, vec3<f32>(0.85)) * on, vec3<f32>(0.0), vec3<f32>(8.0)), 0.0);
+    return vec4<f32>(clamp(colour * on, vec3<f32>(0.0), vec3<f32>(8.0)), 0.0);
 }
 
 // Whether a surface or somebody near one could ask this cell: a block touches it, or lies a little below.
