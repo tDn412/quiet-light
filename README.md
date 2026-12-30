@@ -46,6 +46,8 @@ turquoise water. One look in five editions, from old laptops to the newest graph
 
 In-game screenshots from 1.0.0 and from builds made on the way to 1.1.0.
 
+**New in 1.1.2:** no more faint stripes across water and other flat ground.
+
 **New in 1.1.1:** less work for the same picture, calmer nights, moodier rain, rosier dusk, and many faults fixed.
 
 **New in 1.1.0:** bounced light in Ultra and RT, relief on blocks, light through stained glass, rainbows, northern lights, and the look of the

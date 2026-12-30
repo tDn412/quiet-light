@@ -39,7 +39,15 @@ fn depth_at(uv: vec2<f32>) -> f32 {
     let size = vec2<f32>(textureDimensions(scene_depth));
     return textureLoad(scene_depth, vec2<i32>(clamp(uv * size, vec2<f32>(0.0), size - 1.0)), 0);
 }
-'''
+// Rays, for the RT editions: the same floor and wall.
+struct RayHit { distance: f32 };
+fn trace(origin: vec3<f32>, way: vec3<f32>, far: f32) -> RayHit {
+    var t = 1e9;
+    if way.y < 0.0 { t = max((-FLOOR - origin.y) / way.y, 0.0); }
+    if way.x > 0.0 { t = min(t, max((WALL - origin.x) / way.x, 0.0)); }
+    return RayHit(select(-1.0, t, t < far));
+}
+'''.replace('FLOOR', str(HIGH)).replace('WALL', str(WALL))
 END = '''
 @fragment fn main(in: Out) -> @location(0) vec4<f32> { return post(PostInput(in.uv, in.position.xy, vec4<f32>(0.0), depth_at(in.uv))); }'''
 
@@ -59,11 +67,11 @@ def draw(code, uniform, size, color=None, depth=None, reads=()):
 def contact(edition, w, h, scale):
     P = np.zeros((4, 4)); f = 1 / math.tan(FOV / 2); P[0, 0] = f * h / w; P[1, 1] = f; P[2, 3] = NEAR; P[3, 2] = -1
     c, s = math.cos(PITCH), math.sin(PITCH); V = np.eye(4); V[1:3, 1:3] = [[c, -s], [s, c]]
-    data = b''.join(m.T.astype('f4').tobytes() for m in (P, np.linalg.inv(P), V)) + np.array([w, h], 'f4').tobytes() + np.array([5, 0], 'u4').tobytes()
+    data = b''.join(m.T.astype('f4').tobytes() for m in (P, np.linalg.inv(P), V)) + np.array([w, h], 'f4').tobytes() + np.array([5, edition == 'rt'], 'u4').tobytes()
     uniform = dev.create_buffer_with_data(data=data + bytes(512), usage=wgpu.BufferUsage.UNIFORM)
     depth = dev.create_texture(size=(w, h, 1), format='depth32float', usage=U.RENDER_ATTACHMENT | U.TEXTURE_BINDING)
     draw(LAND, uniform, (w, h), depth=depth)
-    size = (int(w * scale), int(h * scale), 1)
+    size = (math.ceil(w * scale), math.ceil(h * scale), 1)  # as the engine rounds
     out = dev.create_texture(size=size, format='rgba16float', usage=U.RENDER_ATTACHMENT | U.COPY_SRC)
     code = POST + read('common.wgsl') + (build.cut(read('post/contact.wgsl'), edition, 'contact.wgsl') if not OLD else build.cut(OLD, edition, 'old')) + END
     draw(code, uniform, size, color=out, reads=[depth])
@@ -73,11 +81,11 @@ def contact(edition, w, h, scale):
 
 
 OLD = open(sys.argv[1]).read() if len(sys.argv) > 1 else ''
-for edition, scale in (('standard', .25), ('ultra', .5)):
+for edition, scale in (('standard', .25), ('ultra', .5), ('rt', .5)):
     for w, h in ((1920, 1080), (2560, 1440), (2880, 1666), (1366, 768)):
         v = contact(edition, w, h, scale)
         H, W = v.shape
-        floor = v[int(H * .60):, :int(W * .45)]   # open floor, far from the wall
+        floor = v[int(H * .35):, :int(W * .45)]   # open floor far from the wall, from the feet to near the horizon
         wall = v[int(H * .05):int(H * .35), int(W * .93):]
         rows, columns = floor.mean(1), wall.mean(0)
         dark = v[int(H * .5):].max()

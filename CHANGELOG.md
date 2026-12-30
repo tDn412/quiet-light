@@ -1,11 +1,11 @@
 # Changelog
 
-Released: 0.1.0, 1.0.0, 1.1.0 and 1.1.1. The versions between the first two were steps on the way.
+Released: 0.1.0, 1.0.0, 1.1.0, 1.1.1 and 1.1.2. The versions between the first two were steps on the way.
 
-## 1.1.2 (not released)
+## 1.1.2 (2026-12-30)
 
-- Fixed: faint stripes across water and other flat ground, one row dark and the next not, at many window sizes (Quiet Light at 1920x1080
-  too). They came from contact darkness.
+- Fixed: faint stripes across water and other flat ground, one row dark and the next not, in every edition but Lite. Which window
+  sizes had them differs by edition; 1920x1080 had them in all. They came from contact darkness.
 
 ## 1.1.1 (2026-12-30)
 

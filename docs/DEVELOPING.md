@@ -56,7 +56,7 @@ python tools/contact_test.py
 | `look_test.py` | the colours: neutral changes nothing, no broken value at any slider's end; the sky at every hour: no specks, no jumps |
 | `wind_test.py` | roots stay put, joined blocks stay joined, nothing moves too far |
 | `bounce_test.py` | Ultra's bounced light in a small made-up world: open ground gets the whole sky, a shut room none, a red wall reddens what is beside it |
-| `contact_test.py` | contact darkness leaves flat ground and walls clean at four window sizes, and corners dark |
+| `contact_test.py` | contact darkness (rays too, against a made-up floor and wall) leaves flat ground and walls clean at four window sizes, and corners dark |
 
 None of these replaces a look in the game. Look at every edition you touched: noon, sunset, night, rain, by water and under it, a room
 with lamps, the Nether and the End.
