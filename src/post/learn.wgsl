@@ -24,17 +24,22 @@ fn compute(input: ComputeInput) {
     let packed = u32(s.data);
     let root = vec3<f32>(f32(packed & 255u), f32((packed >> 8u) & 255u), f32(packed >> 16u)) / 255.0;
     var colour = root * root;
+    // Grass is green above and brown beside.
     let at = seen_slot(inside);
+    let side = at + select(2u, 1u, s.normal.y > 0.5);
     var looks = 0u;
-    if seen[at] == probe_place(inside) {
-        let old = seen[at + 1u];
+    if seen[at] != probe_place(inside) {
+        seen[at] = probe_place(inside);
+        seen[at + 1u] = 0u;
+        seen[at + 2u] = 0u;
+    } else if seen[side] != 0u {
+        let old = seen[side];
         looks = min(old >> 27u, 30u);
         colour = mix(seen_colour(old), colour, 1.0 / f32(looks + 1u));
     }
     // Rounded by chance, or small steps would never add up.
     let v = vec3<u32>(min(sqrt(colour) * 511.0 + vec3<f32>(chance.z), vec3<f32>(511.0)));
-    seen[at] = probe_place(inside);
-    seen[at + 1u] = v.x | (v.y << 9u) | (v.z << 18u) | ((looks + 1u) << 27u);
+    seen[side] = v.x | (v.y << 9u) | (v.z << 18u) | ((looks + 1u) << 27u);
 
     if any(before != inside) {
         let light = u32(s.smoothness) - 1u;

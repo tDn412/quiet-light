@@ -40,7 +40,7 @@ fn trace_mirror(position: vec3<f32>, way: vec3<f32>) -> vec4<f32> {
         let plain = other_light(plain_light, hit.position, hit.normal);
         l.around = mix(plain, max(plain * 0.45, lamp), smoothstep(0.0, 0.6, level.x) * 0.75);
     }
-    l.around += bounced(there, hit.normal) * bounce_light;
+    l.around += bounced(there, hit.normal).rgb * bounce_light;
     let facing = dot(hit.normal, frame.light_direction);
     if facing > 0.0 && hit.light.y > 0.05 && frame.dimension == 0 {
         l.beam = land_beam() * (facing * select(1.0, 0.0, trace_any(there, frame.light_direction, 160.0)));

@@ -171,7 +171,7 @@ keep = "world"
 #else
 [[resource]]
 name = "seen"
-buffer = 8388608
+buffer = 12582912
 element = "u32"
 keep = "world"
 

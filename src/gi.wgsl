@@ -1,11 +1,16 @@
 // Reads the bounced light the probes hold (gi_places.wgsl, before/probes.wgsl).
 
-// The bounced light on a surface at a camera-relative point; nothing past the grid.
-fn bounced(position: vec3<f32>, normal: vec3<f32>) -> vec3<f32> {
+// The bounced light on a surface at a camera-relative point, and in w how sure that is: 0 past the grid and where no probe is.
+fn bounced(position: vec3<f32>, normal: vec3<f32>) -> vec4<f32> {
     let far = abs(position);
+//#if super
     let fade = (1.0 - smoothstep(48.0, 61.0, max(far.x, far.z))) * (1.0 - smoothstep(22.0, 29.0, far.y));
+//#else
+    // Horizon's grid of blocks moves in steps of 16 and may end 48 blocks away.
+    let fade = (1.0 - smoothstep(34.0, 46.0, max(far.x, far.z))) * (1.0 - smoothstep(22.0, 29.0, far.y));
+//#end
     if fade <= 0.0 {
-        return vec3<f32>(0.0);
+        return vec4<f32>(0.0);
     }
     // Half a block out from a block's face lies the middle of the cell before it.
     let q = position + normal * 0.5 + frame.camera_fraction - vec3<f32>(0.5);
@@ -45,5 +50,5 @@ fn bounced(position: vec3<f32>, normal: vec3<f32>) -> vec3<f32> {
         sum += c * much;
         total += much;
     }
-    return sum / max(total, 0.0005) * fade;
+    return vec4<f32>(sum / max(total, 0.0005), select(0.0, 1.0, total > 0.0)) * fade;
 }

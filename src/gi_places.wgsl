@@ -29,12 +29,14 @@ fn spread_out(v: u32) -> vec3<f32> {
 //#if super
 //#else
 // What the blocks around look like, learned from the finished picture (post/learn.wgsl), since the grid of blocks holds no
-// colours. Two numbers a block: the place it is of, with SEEN_AIR where that is the open cell before a face; then the
-// block's colour, or the lamp and sky light of the open cell.
+// colours. Three numbers a block: the place it is of, with SEEN_AIR where that is the open cell before a face; then the
+// colours of the block's top and of its sides, or the lamp and sky light of the open cell.
 const SEEN_AIR: u32 = 0x80000000u;
+// How much of the sky's light the rays find instead of vanilla's level, which goes round every corner.
+const TRACED_SKY: f32 = 0.72;
 
 fn seen_slot(w: vec3<i32>) -> u32 {
-    return (u32(w.x & 127) + u32(w.y & 63) * 128u + u32(w.z & 127) * 8192u) * 2u;
+    return (u32(w.x & 127) + u32(w.y & 63) * 128u + u32(w.z & 127) * 8192u) * 3u;
 }
 // Nine bits a channel, and how many looks it is the mean of.
 fn seen_colour(v: u32) -> vec3<f32> {

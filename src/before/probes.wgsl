@@ -61,8 +61,9 @@ fn beam_at(there: vec3<f32>, normal: vec3<f32>, open: f32) -> vec3<f32> {
     return lit * mix(vec3<f32>(1.0), pow(c.rgb / max(max(c.r, max(c.g, c.b)), 0.02), vec3<f32>(1.35)), sat1(c.a * 2.0));
 }
 
-// What a ray from the middle of a cell brings back; a is 1 where it flew off into the sky.
-fn met(start: vec3<f32>, way: vec3<f32>) -> vec4<f32> {
+// What a ray from the middle of a cell brings back; a is 1 where it flew off into the sky. `outside`: how far the cell is
+// known to lie in the open, so that a ray lost in a wide cave brings no daylight.
+fn met(start: vec3<f32>, way: vec3<f32>, outside: f32) -> vec4<f32> {
     let from_corner = start - block_grid.xyz;
     var cell = vec3<i32>(floor(from_corner));
     let forward = vec3<i32>(select(vec3<f32>(-1.0), vec3<f32>(1.0), way > vec3<f32>(0.0)));
@@ -85,7 +86,11 @@ fn met(start: vec3<f32>, way: vec3<f32>) -> vec4<f32> {
         }
     }
     if !found {
-        return vec4<f32>(0.0, 0.0, 0.0, step(0.0, way.y));
+        if way.y <= 0.0 {
+            return vec4<f32>(0.0);
+        }
+        // Paler toward the horizon; even over all directions it makes `land_sky` on level ground.
+        return vec4<f32>(land_sky() * ((1.30 - 0.45 * way.y) * TRACED_SKY * outside), 1.0);
     }
     if b.fluid == BLOCK_FLUID_LAVA {
         return vec4<f32>(vec3<f32>(1.0, 0.36, 0.07) * 1.3, 0.0);
@@ -98,8 +103,8 @@ fn met(start: vec3<f32>, way: vec3<f32>) -> vec4<f32> {
 
     let solid = seen_slot(w);
     var colour = select(vec3<f32>(0.26, 0.25, 0.23), vec3<f32>(0.10, 0.17, 0.05), b.material == 1u);
-    if seen[solid] == probe_place(w) {
-        colour = seen_colour(seen[solid + 1u]);
+    if seen[solid] == probe_place(w) && seen[solid + select(2u, 1u, normal.y > 0.5)] != 0u {
+        colour = seen_colour(seen[solid + select(2u, 1u, normal.y > 0.5)]);
     }
     // How open the place before it is: as drawn there last, or by the rays its own probe lost to the sky.
     let at = probe_slot(front);
@@ -123,7 +128,7 @@ fn met(start: vec3<f32>, way: vec3<f32>) -> vec4<f32> {
         on += spread_out(probes[at + u32(axis) * 2u + select(1u, 0u, forward[axis] < 0)]);
     }
     if frame.dimension == 0 {
-        on += land_sky() * (0.45 * pow(open, 1.25));
+        on += land_sky() * ((1.0 - TRACED_SKY) * pow(open, 1.25));
         let facing = dot(normal, frame.light_direction);
         let beam = land_beam();
         if facing > 0.0 && beam.g > 0.0005 {
@@ -196,6 +201,17 @@ fn compute(input: ComputeInput) {
     let sky = land_sky();
 //#end
     var lost = 0u;
+//#if super
+//#else
+    var outside = 0.0;
+    if frame.dimension == 0 {
+        let here = seen_slot(w);
+        outside = smoothstep(0.0, 0.3, frame.eye_light_smooth.y);
+        if seen[here] == (place | SEEN_AIR) {
+            outside = smoothstep(0.0, 0.2, unpack4x8unorm(seen[here + 1u]).y);
+        }
+    }
+//#end
     // Neighbours are at different turns, so what one turn sees more of evens out between them.
     let turn = (i32(times) + w.x + w.y * 3 + w.z * 5) & 7;
     for (var k = 0; k < RAYS; k++) {
@@ -209,7 +225,7 @@ fn compute(input: ComputeInput) {
             let colour = select(bare, shaded, max(bare.r, max(bare.g, bare.b)) > 1.02);
             let level = light_curve(hit.light);
             let there = hit.position + hit.normal * 0.02;
-            var on = lamp_tone(there + hit.normal * 0.5) * (pow(level.x, 1.2) * 0.80 * lamp_light) + bounced(there, hit.normal);
+            var on = lamp_tone(there + hit.normal * 0.5) * (pow(level.x, 1.2) * 0.80 * lamp_light) + bounced(there, hit.normal).rgb;
             if overworld {
                 on += sky * (0.45 * pow(level.y, 1.25));
                 let facing = dot(hit.normal, frame.light_direction);
@@ -225,7 +241,7 @@ fn compute(input: ComputeInput) {
             light = clamp(light, vec3<f32>(0.0), vec3<f32>(8.0));
         }
 //#else
-        let back = met(start, way);
+        let back = met(start, way, outside);
         let light = back.rgb;
         lost += u32(back.a);
 //#end

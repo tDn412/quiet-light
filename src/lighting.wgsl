@@ -254,10 +254,18 @@ fn light_at(position: vec3<f32>, normal: vec3<f32>, facing: f32, light: vec2<f32
     }
 //#end
 //#if ultra rt
-    var back = vec3<f32>(0.0);
+    var back = vec4<f32>(0.0);
     if bounce_light > 0.0 {
-        back = bounced(position, normal) * bounce_light;
+        back = bounced(position, normal);
     }
+    var near = back.a * min(bounce_light, 1.0);
+//#if super
+    near *= f32(frame.has_ray_tracing);
+    back *= bounce_light;
+//#else
+    // It knows which way it comes from: `shine` need not shade it once more by the face.
+    back *= bounce_light / mix(face_shade(normal), 1.0, 0.42);
+//#end
 //#end
     if frame.dimension != 0 {
         // Vanilla's light, its lamp share remade warm.
@@ -265,7 +273,7 @@ fn light_at(position: vec3<f32>, normal: vec3<f32>, facing: f32, light: vec2<f32
         let plain = other_light(lightmap * 1.3, position, normal);
         out.around = mix(plain, max(plain * 0.45, lamp), lamps * 0.75);
 //#if ultra rt
-        out.around += back;
+        out.around += back.rgb;
 //#end
         return out;
     }
@@ -274,7 +282,14 @@ fn light_at(position: vec3<f32>, normal: vec3<f32>, facing: f32, light: vec2<f32
     let least = mix(0.004, 0.028, frame.brightness) * vec3<f32>(0.80, 0.90, 1.12);
     // By a low sun the sky is gold on one side and violet on the other, and so are the walls that face them.
     let side = dot(normal.xz, frame.sun_direction.xz) * exp(-sq(frame.sun_direction.y / 0.22)) * (1.0 - frame.rain);
-    out.around = land_sky() * (open * (vec3<f32>(1.0) + side * vec3<f32>(0.55, 0.06, -0.34))) + lamp + least;
+    var sky = open;
+//#if super
+//#else
+//#if ultra rt
+    sky *= 1.0 - TRACED_SKY * near;
+//#end
+//#end
+    out.around = land_sky() * (sky * (vec3<f32>(1.0) + side * vec3<f32>(0.55, 0.06, -0.34))) + lamp + least;
 
     let beam = land_beam();
     if facing > 0.0 && light.y > 0.02 {
@@ -296,12 +311,7 @@ fn light_at(position: vec3<f32>, normal: vec3<f32>, facing: f32, light: vec2<f32
     }
     // Light thrown up from sunlit ground, on what stands in the open.
 //#if ultra rt
-    let far = abs(position);
-    var near = (1.0 - smoothstep(48.0, 61.0, max(far.x, far.z))) * (1.0 - smoothstep(22.0, 29.0, far.y)) * min(bounce_light, 1.0);
-//#if super
-    near *= f32(frame.has_ray_tracing);
-//#end
-    out.around += back + beam * (0.085 * open * (1.0 - near)) * vec3<f32>(1.0, 0.95, 0.80);
+    out.around += back.rgb + beam * (0.085 * open * (1.0 - near)) * vec3<f32>(1.0, 0.95, 0.80);
 //#else
     out.around += beam * (0.085 * open) * vec3<f32>(1.0, 0.95, 0.80);
 //#end
