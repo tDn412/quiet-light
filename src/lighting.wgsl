@@ -181,11 +181,11 @@ fn light_at(position: vec3<f32>, normal: vec3<f32>, facing: f32, light: vec2<f32
     var lamp = vec3<f32>(0.0);
     if level.x > 0.0 {
         lamp = lamp_color(held, position + normal * 0.5) * (pow(level.x, 1.35) * 1.15 * lamp_light);
-//#if super
-        // A little of vanilla's light stays in a lamp's shadow, so that no corner a player lit goes black.
-        lamp = mix(lamp, lamps_seen.rgb * lamp_light + lamp * 0.14, lamps_seen.a);
-//#end
     }
+//#if super
+    // A little of vanilla's light stays in a lamp's shadow, so that no corner a player lit goes black.
+    lamp = mix(lamp, lamps_seen.rgb * lamp_light + lamp * 0.14, lamps_seen.a);
+//#end
 //#if super
     let back = bounced(position, normal) * bounce_light;
 //#end

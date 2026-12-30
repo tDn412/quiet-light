@@ -68,7 +68,7 @@ fn material(input: MaterialInput) -> Surface {
         sun_seen = trace_sun(input.position, face, select(select(0.0, 0.08, soft), 0.6, up));
     }
 //#if super
-    if shadows && frame.has_ray_tracing == 1u && input.light.x > 0.02 && input.emission <= 0.0 && input.fluid != 2u && length(input.position) < 60.0 {
+    if shadows && frame.has_ray_tracing == 1u && input.emission <= 0.0 && input.fluid != 2u && length(input.position) < 60.0 {
         lamps_seen = lamps_traced(input.position + select(vec3<f32>(0.0), vec3<f32>(0.0, 0.15, 0.0), up), face, up, input.light.x, input.colored_light);
     }
 //#end

@@ -1,10 +1,10 @@
-// Works out an eighth of the light probes a frame (gi.wgsl): eight rays from each, and what they meet gives back.
-const RAYS: i32 = 8;
-const WAYS: f32 = 64.0; // each probe goes through the same 64 even directions, so that its light stands still
+// Works out an eighth of the light probes a frame (gi.wgsl): 16 rays from each, and what they meet gives back.
+const RAYS: i32 = 16;
+const WAYS: f32 = 128.0; // eight turns make a round of 128 even directions, the same every time, so that the light stands still
 override lamp_light: f32 = 1.0;
 override light_colour: f32 = 0.8;
 
-// Direction `k` of eight in turn `j` of eight: each turn alone goes all the way round and from top to bottom.
+// Direction `k` of 16 in turn `j` of eight: each turn alone goes all the way round and from top to bottom.
 fn way_of(k: i32, j: i32) -> vec3<f32> {
     let y = 1.0 - (2.0 * f32(k * 8 + j) + 1.0) / WAYS;
     let r = sqrt(max(1.0 - y * y, 0.0));
@@ -53,7 +53,6 @@ fn compute(input: ComputeInput) {
     let start = vec3<f32>(w - frame.camera_block) - frame.camera_fraction + vec3<f32>(0.59, 0.66, 0.43);
 
     var face: array<vec3<f32>, 6>;
-    var weight: array<f32, 6>;
     let overworld = frame.dimension == 0;
     let beam = beam_color();
     let sky = sky_light();
@@ -87,17 +86,43 @@ fn compute(input: ComputeInput) {
         for (var a = 0; a < 3; a++) {
             let i = a * 2 + select(1, 0, way[a] > 0.0);
             face[i] += light * abs(way[a]);
-            weight[i] += abs(way[a]);
         }
     }
-    // At first a plain average, then a slow one: about a second at 60 frames.
-    let fresh = max(1.0 / f32(times + 1u), clamp(1.0 - exp(-frame.delta_time * 8.0), 0.04, 0.20));
+    // Only whole rounds count, or the light would pulse with what each turn happens to meet.
+    let n = times & 7u;
+    let sixes = array<vec3<i32>, 6>(vec3<i32>(1, 0, 0), vec3<i32>(-1, 0, 0), vec3<i32>(0, 1, 0), vec3<i32>(0, -1, 0), vec3<i32>(0, 0, 1), vec3<i32>(0, 0, -1));
+    var beside: array<u32, 6>;
+    var others = 0;
+    if times >= 8u {
+        for (var k = 0; k < 6; k++) {
+            let q = probe_slot(w + sixes[k]);
+            if probes[q] != PROBE_NONE && probes[q + 6u] == probe_place(w + sixes[k]) && probes[q + 7u] >= 8u {
+                beside[others] = q;
+                others++;
+            }
+        }
+    }
     for (var i = 0u; i < 6u; i++) {
-        let now = face[i] / max(weight[i], 1e-3);
-        let was = probes[slot + i];
-        // About two of eight rays' worth falls on each face; one that got less says less.
-        let say = fresh * min(weight[i] * 0.5, 1.0);
-        probes[slot + i] = fold(select(mix(spread_out(was), now, say), now, times == 0u || was == PROBE_NONE));
+        var sum = face[i];
+        if n > 0u {
+            sum += spread_out(probes[slot + 8u + i]);
+        }
+        probes[slot + 8u + i] = fold(sum);
+        // A quarter of all rays' worth falls on each face.
+        let mean = sum / (f32(n + 1u) * f32(RAYS) * 0.25);
+        if n == 7u {
+            probes[slot + 14u + i] = fold(mean);
+        }
+        var v = mean;
+        if times >= 8u {
+            // Evened out with the open cells beside it, then followed gently.
+            v = spread_out(probes[slot + 14u + i]);
+            for (var k = 0; k < others; k++) {
+                v += spread_out(probes[beside[k] + 14u + i]) * 0.6;
+            }
+            v = mix(spread_out(probes[slot + i]), v / (1.0 + 0.6 * f32(others)), 0.25);
+        }
+        probes[slot + i] = fold(v);
     }
     probes[slot + 6u] = place;
     probes[slot + 7u] = select(times + 1u, 64u + ((times + 1u) & 7u), times >= 71u);

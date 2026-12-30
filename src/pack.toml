@@ -167,7 +167,7 @@ keep = "world"
 #if super
 [[resource]]
 name = "probes"
-buffer = 33554432
+buffer = 83886080
 element = "u32"
 keep = "world"
 

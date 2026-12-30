@@ -1,12 +1,12 @@
 // Light thrown back by what stands around: a grid of probes, one a block, 128x64x128 about the camera (Super Ultra).
 //
-// A probe belongs to a place in the world (its coordinates modulo the grid's size) and is 8 numbers: the light that
-// arrives on each of six faces (+x -x +y -y +z -z), three 9-bit mantissas and an exponent; then the place it was made
-// for, and how often it was worked out. It holds bounced light alone: the sky's, the sun's and the lamps' own come from lighting.wgsl.
+// A probe belongs to a place in the world (its coordinates modulo the grid's size) and is 20 numbers: the light that
+// arrives on each of six faces (+x -x +y -y +z -z), three 9-bit mantissas and an exponent; the place it was made for;
+// how often it was worked out; then six sums of the round under way and the six of the last whole round (before/probes.wgsl). It holds bounced light alone: the sky's, the sun's and the lamps' own come from lighting.wgsl.
 const PROBE_NONE: u32 = 0xffffffffu; // inside a block: no light to tell of
 
 fn probe_slot(w: vec3<i32>) -> u32 {
-    return (u32(w.x & 127) + u32(w.y & 63) * 128u + u32(w.z & 127) * 8192u) * 8u;
+    return (u32(w.x & 127) + u32(w.y & 63) * 128u + u32(w.z & 127) * 8192u) * 20u;
 }
 // Which stretch of the world the numbers in a slot are from; never 0.
 fn probe_place(w: vec3<i32>) -> u32 {

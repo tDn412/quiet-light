@@ -95,7 +95,8 @@ fn lamps_traced(position: vec3<f32>, normal: vec3<f32>, plant: bool, level: f32,
             color = gives(lamp.material);
         }
         let to = at - position;
-        best = max(best, (strength - abs(to.x) - abs(to.y) - abs(to.z)) / 15.0);
+        let steps = abs(to.x) + abs(to.y) + abs(to.z);
+        best = max(best, (strength - steps) / 15.0);
         let away = length(to);
         var angle = 0.8;
         if !plant {
@@ -103,7 +104,8 @@ fn lamps_traced(position: vec3<f32>, normal: vec3<f32>, plant: bool, level: f32,
             // Light from the side counts for more than its angle says: a lamp stands on the ground it lights.
             angle = smoothstep(-0.02, 0.10, c) * (0.60 + 0.50 * max(c, 0.0));
         }
-        let m = lamp_power(strength, max(away - 0.5, 0.0)) * angle;
+        // Between vanilla's count of blocks, which makes diamonds of light, and the true distance.
+        let m = lamp_power(strength, max(mix(away, steps, 0.4) - 0.5, 0.0)) * angle;
         if m <= 0.0 {
             continue;
         }
@@ -131,7 +133,8 @@ fn lamps_traced(position: vec3<f32>, normal: vec3<f32>, plant: bool, level: f32,
         if much[k] <= 0.002 {
             break;
         }
-        let part = much[k] - 0.9 * much[4];
+        // Squared: the strongest lamp also has the most say in the colour.
+        let part = (much[k] - 0.9 * much[4]) * much[k];
         asked += part;
         // A flame is about a quarter of a block wide: the edge of its shadow is soft.
         let spot = disc((k * 3 + i32(grain * 61.0)) % 8, 8) * 0.13;
@@ -144,7 +147,7 @@ fn lamps_traced(position: vec3<f32>, normal: vec3<f32>, plant: bool, level: f32,
             seen += lamp_hue_of(hue[k]) * part;
         }
     }
-    let light = seen * (min(all, 1.3 * much[0]) / max(asked, 1e-4));
+    let light = seen * (min(all, 1.3 * much[0]) / max(asked, 1e-7));
     let trust = (1.0 - smoothstep(0.07, 0.22, level - best)) * (1.0 - smoothstep(48.0, 60.0, length(position)));
     return vec4<f32>(light, trust);
 }
