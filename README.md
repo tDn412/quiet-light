@@ -19,6 +19,8 @@ clear turquoise water. One look in five editions, from old laptops to the newest
 | Sun and moon shadows | sharp | softer the farther they fall | the same, finer | traced | traced |
 | Water | waves, sky and sun in it | + clear depth, the land mirrored | + mirrors what is on screen | + traced mirror | traced mirror, lit by its own sun ray |
 | Relief on blocks, light through stained glass | | yes | yes | yes | yes |
+| Own light and haze in the Nether and the End | yes | yes | yes | yes | yes |
+| Own sky in the End | | yes | yes | yes | yes |
 | Light shafts and glow | | yes | wider, thicker in mist | as Ultra | as Ultra, finer shafts |
 | Contact darkness | | yes | yes, finer | traced | traced |
 | Coloured lamps | in your hand | in your hand | everywhere | everywhere | everywhere, and they cast shadows |

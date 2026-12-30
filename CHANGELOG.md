@@ -10,6 +10,9 @@ Released: 0.1.0 and 1.0.0. The versions between them were steps on the way.
 - **Skies**: thin high clouds that glow last after sunset, purple light over the setting sun, a rainbow after rain, northern
   lights over cold lands and on nights without a moon, and falling stars.
 - **Sunlight takes the colour of stained glass** it comes through (not in Lite).
+- **The Nether and the End have a look of their own** (new option: Nether and End). In the Nether smoke drifts in each biome's own
+  colour and embers light things from below. The End is pale from above and violet from the void, under a sky of violet and teal
+  threads with stars (Lite keeps Minecraft's sky there).
 - Mist lies on low ground in the morning, in the evening and after rain, in every edition.
 - By a low sun, walls that face it are gold and walls that face away are violet.
 - Stronger wind in leaves, grass and flowers. Leaves and grass glow against the sun. A sunflower's head moves with its stem.

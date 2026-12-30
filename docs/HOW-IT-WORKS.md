@@ -22,6 +22,7 @@ One source tree, `src/`, makes five packs. `tools/build.py` keeps the lines mean
 | Both laid over the picture (Quiet Light: in the last pass), then gathered over frames | `post/compose.wgsl`, `post/gather.wgsl` | Ultra, RT, Super Ultra |
 | Glow | `post/glow_*.wgsl`, and `post/wide_*.wgsl` | all but Lite; wide in Ultra, RT, Super Ultra |
 | Edges or sharpening, glow | `post/finish.wgsl`, `post/smooth_edges.wgsl` | all but Lite |
+| The sky behind the Nether and the End | `post/other_sky.wgsl`, `stars.wgsl` | all but Lite |
 | Tone curve and colour | `tonemap.wgsl`, `look.wgsl` | all |
 
 Lite has no pass after the world, so the player's own TAA, FXAA and upscaling keep working.
@@ -51,15 +52,19 @@ In the Overworld the pack makes the light anew:
 Vanilla paints its face shade into every block. It is taken out of the beam's share, which has a direction of its own, except where the
 result would be brighter than white: those are faces vanilla never shaded, such as a torch.
 
-The Nether and the End keep vanilla's light, a little brighter and with warm lamps, and vanilla's fog.
+In the Nether and the End (`other_worlds.wgsl`) vanilla's light says only how bright a place is, and the pack how that falls on each side of
+a block: in the Nether the biome's colour from above and embers from below, stronger near the lava sea; in the End pale from above, violet
+from the void. The biome's colour is vanilla's fog colour at full brightness. Horizon asks a pack for a sky only in the Overworld, so the
+one behind everything there is painted in a post pass (`post/other_sky.wgsl`) where the depth is 0. Lite has no such pass, and its far haze
+fades into Minecraft's own colour. Other dimensions, from mods or data packs, keep vanilla's light and fog.
 
 **Shadows.** Lite asks the shadow map once. The others first look for what casts the shadow, then widen the edge with the distance to it:
 Quiet Light within 44 blocks and with the same points at every pixel, Ultra with points that change and are gathered over frames. RT sends one ray toward a random spot on the sun's disc.
 
 **Shadow depth** gives the land a stronger sun and a weaker sky than the air has, by day and out of rain. The sky itself keeps its colours.
 
-**Relief** compares a texel's brightness with its nearest neighbour across and down, and leans the surface between them. Two texture reads
-a pixel, within 18 blocks.
+**Relief** cuts a block's face into vanilla's 16 by 16 texels, compares each with its nearest neighbour across and down, and rounds the edge
+between them. Three texture reads a pixel, within 18 blocks. Textures finer than 16 by 16 get the same coarse steps.
 
 **Stained glass.** Horizon draws see-through blocks into a second shadow map with their colours. A lit point asks it once.
 

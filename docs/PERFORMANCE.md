@@ -44,6 +44,9 @@ under half a millisecond as none.
 | Quiet Light, savanna | 14.2 ms | 17.1 ms |
 | Ultra, village | 33.8 ms | 37.7 ms |
 
+The new look of the Nether and the End costs nothing that shows: Quiet Light took 18.2 ms before it and 18.0 with it in the Nether, 11.2 and
+10.5 in the End.
+
 RT and Super Ultra were looked at but not measured again. Left out one at a time in the village, in an earlier build, relief took about 1.3 ms and light
 through stained glass 0.4. To get most of the time back: **Relief → 0**, **Shadow distance → 64**, **Contact darkness → 0**.
 

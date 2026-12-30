@@ -60,6 +60,7 @@ Bản nào không có một tính năng thì không hiện mục đó.
 | Shadow distance | Lite 48, bản thường 96, Ultra và RT 128, Super Ultra 192 | bóng hiện xa bao nhiêu block |
 | Cloud shadows | bật | mây che nắng trên mặt đất |
 | Relief | 1.0 | mặt khối ở gần gồ ghề theo hoa văn và bóng nắng; 0 là phẳng, nhẹ máy hơn (trừ Lite) |
+| Nether and End | bật | ánh sáng, khói và bầu trời riêng cho Nether và The End; tắt là như Minecraft gốc |
 | Light through stained glass | bật | nắng qua kính màu mang màu của kính (trừ Lite) |
 | Lamp light | 1.0 | đuốc và đèn sáng cỡ nào |
 | Coloured light | 0.8 | mức màu riêng của đèn; 0 là mọi đèn đều ấm như nhau |
