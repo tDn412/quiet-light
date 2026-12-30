@@ -224,6 +224,7 @@ writes = ["lamps"]
 file = "before/probes.wgsl"
 files = ["cloud_shape.wgsl", "sky_read.wgsl", "gi.wgsl"]
 name = "Bounced light"
+option = "bounce_light"
 dispatch = [128, 64, 16]
 workgroup = [4, 4, 4]
 reads = ["skymap", "clouds", "lamps"]
@@ -832,7 +833,7 @@ default = true
 [[options]]
 id = "bounce_light"
 name = "Bounced light"
-description = "Light thrown back by the ground and walls it falls on, in their colour."
+description = "Light thrown back by the ground and walls it falls on, in their colour. 0 turns it off, for speed."
 type = "float"
 default = 1.0
 min = 0.0

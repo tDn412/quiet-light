@@ -27,10 +27,13 @@ under half a millisecond as none.
 | Quiet Light | 14.1 to 14.4 ms |
 | Ultra | 25.8 and 25.9 ms |
 | RT, rays on | 34.9 and 35.7 ms |
+| Super Ultra | 118 ms, in a later run where RT took 51 ms |
 
 - Quiet Light costs about 2 ms more than 0.8.0 on this laptop. No single part stands out: cloud shadows, puddles, fog in the sky's
   colour and wind took between 0.2 and 0.6 ms each when left out one at a time.
-- Ultra and RT are too heavy for a laptop like this one. **Neither has been measured on a strong graphics card yet.**
+- Ultra, RT and Super Ultra are too heavy for a laptop like this one. **None of them has been measured on a strong graphics card yet.**
+- Of Super Ultra's 118 ms, bounced light takes 49 and blocks with their lamps and mirrors 41. At 0 the **Bounced light** option skips the
+  first altogether, and **Shiny blocks** the mirrors on blocks.
 
 **No hitch at the 16-block steps.** Flying 40 blocks in 8 seconds across them, no edition had a frame longer than 1.6 times
 the median: at a 40 fps cap the longest was 25.5 ms for Lite and 26.6 ms for Quiet Light; Ultra and RT, capped at 25,

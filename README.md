@@ -6,8 +6,9 @@ clear turquoise water. One look in five editions, from old laptops to the newest
 ![Day: off and on](https://raw.githubusercontent.com/tDn412/quiet-light/main/images/day.jpg)
 ![Evening: off and on](https://raw.githubusercontent.com/tDn412/quiet-light/main/images/evening.jpg)
 ![Ultra: a lake, and coloured lamps](https://raw.githubusercontent.com/tDn412/quiet-light/main/images/water-lamps.jpg)
+![Super Ultra: mirrors, and lamps that cast shadows](https://raw.githubusercontent.com/tDn412/quiet-light/main/images/super-ultra.jpg)
 
-*In-game screenshots of Quiet Light Ultra, default settings. Left of each of the first two: without a pack.*
+*In-game screenshots at default settings: Quiet Light Ultra, the last one Super Ultra. Left of each of the first two: without a pack.*
 
 ## Which edition
 

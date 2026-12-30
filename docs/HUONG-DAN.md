@@ -88,7 +88,7 @@ Bản nào không có một tính năng thì không hiện mục đó.
 
 | Tùy chọn | Mặc định | Tác dụng |
 | --- | --- | --- |
-| Bounced light | 1.0 | ánh sáng dội từ tường, đất và mái nhà mạnh cỡ nào; 0 là tắt (Super Ultra) |
+| Bounced light | 1.0 | ánh sáng dội từ tường, đất và mái nhà mạnh cỡ nào; 0 là tắt, nhẹ máy hơn nhiều (Super Ultra) |
 | Shiny blocks | 1.0 | kính, băng, kim loại và đá bóng soi cảnh vật rõ cỡ nào; 0 là tắt, nhẹ máy hơn (Super Ultra) |
 | Light shafts | 0.5 | tia nắng xuyên qua cây và cửa sổ |
 | Mist | 1.0 | sương sớm và chiều trên đất thấp; mất theo khi Light shafts bằng 0 (từ Ultra trở lên) |
