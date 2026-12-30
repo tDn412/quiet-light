@@ -48,7 +48,7 @@ fn post(input: PostInput) -> vec4<f32> {
 //#end
 //#if standard
     let reach = 1.1;
-    let widest = 0.09;
+    let widest = 0.055;
     const POINTS = 6;
 //#else
     let reach = 1.3;

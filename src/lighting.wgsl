@@ -79,6 +79,10 @@ fn still_shadow(p: vec3<f32>, texels: f32, slope: f32) -> f32 {
     if found == 0.0 {
         return 1.0;
     }
+    // Hidden all around: no edge is near.
+    if found > 8.5 {
+        return 0.0;
+    }
     let gap = (p.z - sum / found) * deep;
     let r = clamp(gap * 0.030 * shadow_softness * texels, 0.7, max(search, 0.7));
     let z = p.z - 0.0002 - r / max(texels, 1e-3) * slope / deep;

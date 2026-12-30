@@ -41,7 +41,7 @@ distance = 48.0
 #end
 #if standard
 resolution = 1536
-distance = 128.0
+distance = 96.0
 #end
 #if ultra rt
 #if super
@@ -238,7 +238,11 @@ writes = ["probes"]
 file = "post/contact.wgsl"
 name = "Contact darkness"
 output = "contact"
+#if standard
+scale = 0.25
+#else
 scale = 0.5
+#end
 option = "contact_darkness"
 
 #end
@@ -334,7 +338,7 @@ file = "land.png"
 # asking for `input.material` at every pixel would compare it with each plant below.
 [[tags]]
 id = "leaves"
-sprites = ["block/*_leaves"]
+sprites = ["block/*_leaves", "block/*_leaves_bush", "block/*_leaves_bushy", "block/*leaves_cross"]
 
 #if super
 # What the surroundings show in (material.wgsl), stone first, then metal.
@@ -357,6 +361,7 @@ sprites = ["block/short_grass", "block/fern", "block/short_dry_grass", "block/ta
 # Leaves
 [[materials]]
 id = 1
+blocks = ["#leaves"]
 sprites = [
   "block/*_leaves",
 ]
@@ -705,7 +710,7 @@ name = "Shadow distance"
 description = "How far shadows reach, in blocks."
 type = "choice"
 values = ["32", "48", "64", "80", "96", "128", "192"]
-default = "128"
+default = "96"
 
 #end
 

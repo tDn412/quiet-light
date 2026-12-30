@@ -33,12 +33,16 @@ fn post(input: PostInput) -> vec4<f32> {
     let damp = mist * max(1.0 - smoothstep(0.05, 0.5, abs(frame.light_direction.y)), 0.7 * frame.wetness);
 //#end
     var sum = vec3<f32>(0.0);
+    var hue = vec3<f32>(1.0);
     let size = vec2<f32>(textureDimensions(shadow_color));
     for (var i = 0; i < STEPS; i++) {
         let at = dir * reach * (f32(i) + start) / f32(STEPS);
         let p = shadow_position(at);
-        var hue = vec3<f32>(1.0);
-        if coloured_glass && textureSampleCompareLevel(shadow_map_translucent, shadow_sampler, p.xy, p.z) < 0.5 {
+        // Stained glass is asked for at every other step.
+        if (i & 1) == 0 {
+            hue = vec3<f32>(1.0);
+        }
+        if coloured_glass && (i & 1) == 0 && textureSampleCompareLevel(shadow_map_translucent, shadow_sampler, p.xy, p.z) < 0.5 {
             let c = textureLoad(shadow_color, clamp(vec2<i32>(p.xy * size), vec2<i32>(0), vec2<i32>(size) - vec2<i32>(1)), 0);
             hue = select(mix(vec3<f32>(1.0), c.rgb / max(max(c.r, max(c.g, c.b)), 0.02), sat1(c.a * 2.0)), vec3<f32>(1.0), c.a > 0.995);
         }

@@ -112,8 +112,17 @@ fn round_near(x: f32) -> f32 {
 // The sky with its clouds, for what mirrors it.
 fn sky_and_clouds(d: vec3<f32>) -> vec3<f32> {
     let c = clouds_toward(d);
-    let h = high_clouds(d);
-    return mix(mix(sky_color(d), h.rgb, h.a), c.rgb, c.a);
+    var sky = sky_color(d);
+//#if standard ultra rt
+    if clouds_on == 1u && c.a < 0.95 && d.y > 0.05 && frame.rain < 0.95 {
+        // Of the high clouds the waves show the glow, not the streaks.
+        let p = (cloud_camera().xz + d.xz * (2300.0 / d.y)) / CLOUD_TILE;
+        let much = smoothstep(0.46, 0.92, textureSampleLevel(land, land_sampler, p + vec2<f32>(0.37, 0.11), 0.0).g);
+        let lit = textureLoad(skymap, vec2<i32>(8, 258), 0);
+        sky = mix(sky, lit.rgb, much * lit.a * 0.5 * smoothstep(0.05, 0.30, d.y) * (1.0 - frame.rain));
+    }
+//#end
+    return mix(sky, c.rgb, c.a);
 }
 
 // What fills the view past the fog where it is not the sky, linear: vanilla's colour, but clear turquoise under
@@ -133,7 +142,10 @@ override haze: f32 = 1.0;
 override mist: f32 = 1.0;
 // How much of the view mist hides: it lies on low ground in the morning, in the evening and after rain.
 fn mist_before(position: vec3<f32>, away: f32) -> f32 {
-    let damp = mist * (0.06 + max(1.0 - smoothstep(0.08, 0.42, abs(frame.sun_direction.y)), 0.7 * frame.wetness));
+    let damp = mist * max(1.0 - smoothstep(0.08, 0.42, abs(frame.sun_direction.y)), 0.7 * frame.wetness);
+    if damp < 0.01 {
+        return 0.0;
+    }
     let a = max(frame.camera_position.y - 62.0, 0.0) / 14.0;
     let b = max(frame.camera_position.y + position.y - 62.0, 0.0) / 14.0;
     let rise = b - a;

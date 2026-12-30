@@ -96,9 +96,12 @@ fn sky(input: SkyInput) -> vec4<f32> {
         return input.color;
     }
     let d = input.direction;
-    let high = high_clouds(d);
-    var c = mix(sky_color(d), high.rgb, high.a);
+    var c = sky_color(d);
     let cover = clouds_toward(d);
+    if cover.a < 0.95 {
+        let high = high_clouds(d);
+        c = mix(c, high.rgb, high.a);
+    }
     let clear = (1.0 - frame.rain) * smoothstep(-0.02, 0.03, d.y);
     if cover.a < 0.99 && clear > 0.0 {
         let night = 1.0 - smoothstep(-0.20, -0.02, frame.sun_direction.y);

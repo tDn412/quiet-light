@@ -65,7 +65,7 @@ override relief: f32 = 1.0;
 // Small bumps from the texture itself: a bright texel stands higher than a dark one, and its edges lean. The normal
 // of the face, leaned at this point; w how much there is of it here.
 fn bumps(input: MaterialInput) -> vec4<f32> {
-    let much = relief * (1.0 - smoothstep(9.0, 24.0, length(input.position)));
+    let much = relief * (1.0 - smoothstep(7.0, 18.0, length(input.position)));
     if much <= 0.0 {
         return vec4<f32>(input.normal, 0.0);
     }
@@ -75,10 +75,10 @@ fn bumps(input: MaterialInput) -> vec4<f32> {
     let here = clamp((floor(at) + vec2<f32>(0.5)) / size, vec2<f32>(0.0), vec2<f32>(1.0));
     let last = vec2<f32>(1.0) - vec2<f32>(0.5) / size;
     let beside = clamp(here + to / size, vec2<f32>(0.5) / size, last);
-    let own = pow(luma(input.albedo.rgb), 0.4545);
-    let x = pow(luma(block_texture_level(vec2<f32>(beside.x, here.y), 0.0).rgb), 0.4545);
-    let y = pow(luma(block_texture_level(vec2<f32>(here.x, beside.y), 0.0).rgb), 0.4545);
-    let lean = clamp((vec2<f32>(x, y) - vec2<f32>(own)) * to * 2.2, vec2<f32>(-0.7), vec2<f32>(0.7)) * much;
+    let own = sqrt(luma(input.albedo.rgb));
+    let x = sqrt(luma(block_texture_level(vec2<f32>(beside.x, here.y), 0.0).rgb));
+    let y = sqrt(luma(block_texture_level(vec2<f32>(here.x, beside.y), 0.0).rgb));
+    let lean = clamp((vec2<f32>(x, y) - vec2<f32>(own)) * to * 2.1, vec2<f32>(-0.7), vec2<f32>(0.7)) * much;
     let across = input.tangent.xyz;
     let down = cross(input.normal, across) * input.tangent.w;
     return vec4<f32>(normalize(input.normal - across * lean.x - down * lean.y), much);
@@ -90,16 +90,19 @@ fn material(input: MaterialInput) -> Surface {
     grain = pixel_grain(input.screen);
 //#end
 //#if rt
-    let up = max(abs(input.normal.x), max(abs(input.normal.y), abs(input.normal.z))) < 0.9;
+    let leaf = (input.tags & LEAF_TAG) != 0u;
+    let up = !leaf && max(abs(input.normal.x), max(abs(input.normal.y), abs(input.normal.z))) < 0.9;
     let face = select(input.normal, vec3<f32>(0.0, 1.0, 0.0), up);
-    let soft = up || (input.tags & LEAF_TAG) != 0u;
+    let soft = up || leaf;
+    // Rays meet a leaf where it hangs without wind: start farther off than the wind moves it.
+    let lift = face * select(0.0, 0.07, leaf);
     if shadows && frame.has_ray_tracing == 1u && frame.dimension == 0 && input.light.y > 0.02 && (soft || dot(face, frame.light_direction) > 0.0)
         && length(input.position) < min(frame.ray_distance, 128.0) && beam_color().g > 0.0005 {
-        sun_seen = trace_sun(input.position, face, select(select(0.0, 0.08, soft), 0.6, up));
+        sun_seen = trace_sun(input.position + lift, face, select(select(0.0, 0.08, soft), 0.6, up));
     }
 //#if super
     if shadows && frame.has_ray_tracing == 1u && input.emission <= 0.0 && input.fluid != 2u && length(input.position) < 60.0 {
-        lamps_seen = lamps_traced(input.position + select(face * select(0.0, 0.07, (input.tags & LEAF_TAG) != 0u), vec3<f32>(0.0, 0.15, 0.0), up), face, up, input.light.x, input.colored_light);
+        lamps_seen = lamps_traced(input.position + select(lift, vec3<f32>(0.0, 0.15, 0.0), up), face, up, input.light.x, input.colored_light);
     }
 //#end
 //#end
@@ -112,7 +115,7 @@ fn material(input: MaterialInput) -> Surface {
     }
     // Crossed plants have slanted normals that turn with the camera: light them as if from above.
     let axis = max(abs(input.normal.x), max(abs(input.normal.y), abs(input.normal.z)));
-    let plant = axis < 0.9 && input.fluid == 0u;
+    let plant = axis < 0.9 && input.fluid == 0u && (input.tags & LEAF_TAG) == 0u; // some resource packs give leaves slanted cards
     let normal = select(input.normal, vec3<f32>(0.0, 1.0, 0.0), plant);
     var facing = max(dot(normal, frame.light_direction), 0.0);
     // The beam passes through a leaf, and a plant catches it from any side.
