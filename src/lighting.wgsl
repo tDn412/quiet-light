@@ -184,7 +184,11 @@ fn light_at(position: vec3<f32>, normal: vec3<f32>, facing: f32, light: vec2<f32
     }
 //#if super
     // A little of vanilla's light stays in a lamp's shadow, so that no corner a player lit goes black.
-    lamp = mix(lamp, lamps_seen.rgb * lamp_light + lamp * 0.14, lamps_seen.a);
+    if lamps_seen.a > 0.0 {
+        // Added up, many lamps make white. Half of the nearest lamp's own colour keeps the pools of colour.
+        let own = lamp_color(held, position + normal * 0.5) * luma(lamps_seen.rgb);
+        lamp = mix(lamp, mix(lamps_seen.rgb, own, 0.5) * lamp_light + lamp * 0.14, lamps_seen.a);
+    }
 //#end
 //#if super
     let back = bounced(position, normal) * bounce_light;
