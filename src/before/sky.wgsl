@@ -103,7 +103,9 @@ fn compute(input: ComputeInput) {
     let at = input.cell.xy;
     var c = vec4<f32>(0.0, 0.0, 0.0, 1.0);
     if at.y < 256u {
-        c = vec4<f32>(whole_sky(dome_direction((vec2<f32>(at) + vec2<f32>(0.5)) / 256.0)), 1.0);
+        let d = dome_direction((vec2<f32>(at) + vec2<f32>(0.5)) / 256.0);
+        let memory = textureLoad(skymap_previous, vec2<i32>(7, 258), 0);
+        c = vec4<f32>(whole_sky(d) + rainbow_light(d, memory.r) + aurora_light(d, memory.g), 1.0);
     } else if at.y == 258u {
         switch at.x {
             case 0u: { c = vec4<f32>(beam_light(), 1.0); }
@@ -124,6 +126,7 @@ fn compute(input: ComputeInput) {
             }
             case 5u: { c = vec4<f32>(beam_light() * (1.0 + 0.24 * day_share()), 1.0); }
             case 6u: { c = vec4<f32>(sky_light() * (vec3<f32>(1.0) - vec3<f32>(0.47, 0.43, 0.36) * day_share()), 1.0); }
+            case 7u: { c = sky_memory(); }
             default: {}
         }
     }

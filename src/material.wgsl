@@ -3,9 +3,9 @@ override wet_ground: bool = true;
 
 const LEAF_TAG: u32 = 1u; // [[tags]], in the manifest's order
 //#if super
-const TALL_TAG: u32 = 8u;
+const GRASS_TAG: u32 = 8u;
 //#else
-const TALL_TAG: u32 = 2u;
+const GRASS_TAG: u32 = 2u;
 //#end
 //#if super
 const POLISHED_TAG: u32 = 2u;
@@ -108,11 +108,16 @@ fn material(input: MaterialInput) -> Surface {
         color = input.albedo.rgb * vec3<f32>(2.1, 1.75, 1.35);
     } else {
         var l = light_at(input.position, normal, facing, input.light, input.colored_light, input.lightmap);
-        if plant && (input.tags & TALL_TAG) == 0u {
+        if plant && (input.tags & GRASS_TAG) != 0u {
             // Little light finds its way down between the stems.
             let foot = 1.0 - smoothstep(0.0, 0.75, fract(input.position.y + frame.camera_fraction.y + 0.001));
             l.around *= 1.0 - 0.50 * foot;
             l.beam *= 1.0 - 0.38 * foot;
+        }
+        if plant || (input.tags & LEAF_TAG) != 0u {
+            // Against the light, leaves and blades of grass glow with what shines through them.
+            let through = pow(max(dot(normalize(input.position), frame.light_direction), 0.0), 5.0);
+            l.beam *= vec3<f32>(1.0) + vec3<f32>(1.15, 1.25, 0.45) * through;
         }
         color = shine(base, normal, l);
         // The waves above throw moving light on what lies under water.

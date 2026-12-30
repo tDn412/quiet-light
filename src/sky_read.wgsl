@@ -106,6 +106,16 @@ fn murk() -> vec3<f32> {
 
 // Fog over a lit colour at a camera-relative point that gets `open` of the sky's light.
 override haze: f32 = 1.0;
+override mist: f32 = 1.0;
+// How much of the view mist hides: it lies on low ground in the morning, in the evening and after rain.
+fn mist_before(position: vec3<f32>, away: f32) -> f32 {
+    let damp = mist * (0.06 + max(1.0 - smoothstep(0.08, 0.42, abs(frame.sun_direction.y)), 0.7 * frame.wetness));
+    let a = max(frame.camera_position.y - 62.0, 0.0) / 14.0;
+    let b = max(frame.camera_position.y + position.y - 62.0, 0.0) / 14.0;
+    let rise = b - a;
+    let thick = select((exp(-a) - exp(-b)) / select(rise, 1.0, abs(rise) < 0.01), exp(-a), abs(rise) < 0.01);
+    return 0.8 * (1.0 - exp(-away * thick * 0.006 * damp));
+}
 fn fogged(color: vec3<f32>, position: vec3<f32>, open: f32) -> vec3<f32> {
     let amount = vanilla_fog(position);
     if !open_air() {
@@ -114,7 +124,7 @@ fn fogged(color: vec3<f32>, position: vec3<f32>, open: f32) -> vec3<f32> {
     let away = length(position);
     // Air between here and there, thicker in rain; the far edge of the world fades into it wholly.
     let air = 1.0 - exp(-away * (0.0008 + 0.0022 * frame.rain) * haze);
-    let total = 1.0 - (1.0 - amount * amount) * (1.0 - air);
+    let total = 1.0 - (1.0 - amount * amount) * (1.0 - air) * (1.0 - mist_before(position, away));
     if total < 0.002 {
         return color;
     }

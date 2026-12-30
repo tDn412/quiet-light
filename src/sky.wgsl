@@ -46,6 +46,28 @@ fn star_light(d: vec3<f32>) -> vec3<f32> {
     return c;
 }
 
+// Now and then a star falls: for a second, along a short line.
+fn falling_star(d: vec3<f32>) -> f32 {
+    let turn = frame.time / 6.0;
+    let r = hash32(vec2<f32>(floor(turn), 11.0));
+    let u = fract(turn) * 6.0 / 0.9;
+    if r.z > 0.55 || u > 1.0 {
+        return 0.0;
+    }
+    let round = r.x * 2.0 * PI;
+    let high = 0.35 + 0.5 * r.y;
+    let from_ = vec3<f32>(cos(round) * sqrt(1.0 - high * high), high, sin(round) * sqrt(1.0 - high * high));
+    let side = normalize(vec3<f32>(-from_.z, 0.0, from_.x)) * select(-1.0, 1.0, r.x * 7.0 - floor(r.x * 7.0) > 0.5);
+    let way = normalize(side * 0.85 - cross(from_, side) * sign(cross(from_, side).y) * 0.5);
+    let along = dot(d - from_, way);
+    let off = abs(dot(d, cross(from_, way)));
+    let behind = 0.42 * u - along;
+    if off > 0.004 || behind < 0.0 || behind > 0.16 || dot(d, from_) < 0.0 {
+        return 0.0;
+    }
+    return (1.0 - smoothstep(0.0004, 0.0016, off)) * sq(1.0 - behind / 0.16) * (1.0 - u * u) * 2.2;
+}
+
 fn moon_light(d: vec3<f32>, m: vec3<f32>) -> vec4<f32> {
     let across = normalize(cross(vec3<f32>(0.0, 0.0, 1.0), m));
     let up = cross(m, across);
@@ -80,7 +102,7 @@ fn sky(input: SkyInput) -> vec4<f32> {
     if cover.a < 0.99 && clear > 0.0 {
         let night = 1.0 - smoothstep(-0.20, -0.02, frame.sun_direction.y);
         if night > 0.0 && stars > 0.0 {
-            c += star_light(d) * night * stars * clear * smoothstep(0.0, 0.25, d.y);
+            c += (star_light(d) + vec3<f32>(0.85, 0.95, 1.0) * falling_star(d)) * night * stars * clear * smoothstep(0.0, 0.25, d.y);
         }
         let toward = dot(d, frame.sun_direction);
         if toward > 0.9 {

@@ -188,6 +188,7 @@ keep = "view"
 #end
 [[before_world]]
 file = "before/sky.wgsl"
+files = ["before/shows.wgsl"]
 name = "Sky colours"
 reads = ["skymap_previous"]
 dispatch = [256, 260, 1]
@@ -346,10 +347,10 @@ id = "metal"
 sprites = ["block/iron_block", "block/gold_block", "block/netherite_block", "block/copper_block", "block/cut_copper", "block/exposed_copper", "block/exposed_cut_copper", "block/iron_trapdoor", "block/iron_door_*", "block/anvil*"]
 #end
 
-# Upper halves: their foot is not on the ground (material.wgsl).
+# Grass so thick that its foot stands in the dark (material.wgsl).
 [[tags]]
-id = "tall_tops"
-sprites = ["block/tall_grass_top", "block/large_fern_top", "block/lilac_top", "block/rose_bush_top", "block/peony_top", "block/sunflower_top"]
+id = "thick_grass"
+sprites = ["block/short_grass", "block/fern", "block/short_dry_grass", "block/tall_dry_grass", "block/tall_grass_bottom", "block/large_fern_bottom"]
 
 # What the wind moves (vertex.wgsl).
 
@@ -556,7 +557,7 @@ items = ["shadows", "mob_shadows", "shadow_depth", "shadow_softness", "shadow_re
 [[pages]]
 id = "sky"
 name = "Sky"
-items = ["clouds_on", "cloud_cover", "stars", "sun_size", "sunset", "sky_depth", "haze"]
+items = ["clouds_on", "cloud_cover", "stars", "aurora", "rainbow", "sun_size", "sunset", "sky_depth", "haze", "mist"]
 
 [[pages]]
 id = "water"
@@ -575,9 +576,9 @@ name = "Effects"
 items = ["contact_darkness", "rays", "glow", "smooth_edges"]
 #else
 #if super
-items = ["bounce_light", "shiny_blocks", "rays", "mist", "glow", "contact_darkness", "sharpness"]
+items = ["bounce_light", "shiny_blocks", "rays", "glow", "contact_darkness", "sharpness"]
 #else
-items = ["rays", "mist", "glow", "contact_darkness", "sharpness"]
+items = ["rays", "glow", "contact_darkness", "sharpness"]
 #end
 #end
 
@@ -771,6 +772,33 @@ max = 2.0
 step = 0.1
 
 [[options]]
+id = "aurora"
+name = "Northern lights"
+description = "Curtains of light at night: over cold lands, and everywhere when there is no moon. 0 turns them off."
+type = "float"
+default = 1.0
+min = 0.0
+max = 2.0
+step = 0.1
+
+[[options]]
+id = "rainbow"
+name = "Rainbow"
+description = "A rainbow opposite the sun after rain."
+type = "bool"
+default = true
+
+[[options]]
+id = "mist"
+name = "Mist"
+description = "Morning and evening mist over low ground, and after rain."
+type = "float"
+default = 1.0
+min = 0.0
+max = 3.0
+step = 0.1
+
+[[options]]
 id = "sun_size"
 name = "Sun size"
 description = "How large the sun looks."
@@ -910,16 +938,6 @@ step = 0.05
 
 #end
 #if ultra rt
-[[options]]
-id = "mist"
-name = "Mist"
-description = "Morning and evening mist over low ground, lit by the sun. Part of the light shafts: gone with them."
-type = "float"
-default = 1.0
-min = 0.0
-max = 3.0
-step = 0.1
-
 [[options]]
 id = "sharpness"
 name = "Sharpness"
