@@ -1,30 +1,4 @@
-// Light thrown back by what stands around: a grid of probes, one a block, 128x64x128 about the camera (Super Ultra).
-//
-// A probe belongs to a place in the world (its coordinates modulo the grid's size) and is 20 numbers: the light that
-// arrives on each of six faces (+x -x +y -y +z -z), three 9-bit mantissas and an exponent; the place it was made for;
-// how often it was worked out; then six sums of the round under way and the six of the last whole round (before/probes.wgsl). It holds bounced light alone: the sky's, the sun's and the lamps' own come from lighting.wgsl.
-const PROBE_NONE: u32 = 0xffffffffu; // inside a block: no light to tell of
-
-fn probe_slot(w: vec3<i32>) -> u32 {
-    return (u32(w.x & 127) + u32(w.y & 63) * 128u + u32(w.z & 127) * 8192u) * 20u;
-}
-// Which stretch of the world the numbers in a slot are from; never 0.
-fn probe_place(w: vec3<i32>) -> u32 {
-    let g = vec3<u32>((w >> vec3<u32>(7u, 6u, 7u)) & vec3<i32>(1023));
-    return (g.x | (g.y << 10u) | (g.z << 20u)) + 1u;
-}
-fn fold(c: vec3<f32>) -> u32 {
-    let top = max(c.r, max(c.g, c.b));
-    if !(top > 1e-5) {
-        return 0u;
-    }
-    let e = clamp(ceil(log2(top)) + 16.0, 0.0, 30.0);
-    let m = vec3<u32>(clamp(round(c * exp2(16.0 - e) * 511.0), vec3<f32>(0.0), vec3<f32>(511.0)));
-    return m.x | (m.y << 9u) | (m.z << 18u) | (u32(e) << 27u);
-}
-fn spread_out(v: u32) -> vec3<f32> {
-    return vec3<f32>(f32(v & 511u), f32((v >> 9u) & 511u), f32((v >> 18u) & 511u)) * (exp2(f32(v >> 27u) - 16.0) / 511.0);
-}
+// Reads the bounced light the probes hold (gi_places.wgsl, before/probes.wgsl).
 
 // The bounced light on a surface at a camera-relative point; nothing past the grid.
 fn bounced(position: vec3<f32>, normal: vec3<f32>) -> vec3<f32> {
@@ -41,11 +15,19 @@ fn bounced(position: vec3<f32>, normal: vec3<f32>) -> vec3<f32> {
     let share = normal * normal;
     var sum = vec3<f32>(0.0);
     var total = 0.0;
-    for (var i = 0; i < 8; i++) {
-        let o = vec3<i32>(i & 1, (i >> 1u) & 1, i >> 2u);
+    for (var i = 0; i < 16; i++) {
+        let o = vec3<i32>(i & 1, (i >> 1u) & 1, (i >> 2u) & 1);
         let part = select(vec3<f32>(1.0) - f, f, o == vec3<i32>(1));
-        // Never quite nothing: in the middle of a floor tile a fence stands on, the cells beside it still count.
-        let much = max(part.x * part.y * part.z, 0.0005);
+        // In the middle of a floor tile a fence stands on, no cell with a share has light: then those beside it count.
+        var much = part.x * part.y * part.z;
+        if i >= 8 {
+            if total > 0.0 {
+                break;
+            }
+            much = 0.0005;
+        } else if much < 0.002 {
+            continue;
+        }
         let at = probe_slot(w + o);
         if probes[at] == PROBE_NONE || probes[at + 6u] != probe_place(w + o) {
             continue;

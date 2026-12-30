@@ -60,6 +60,23 @@ fn pixel_grain(screen: vec2<f32>) -> f32 {
 }
 //#end
 
+//#if super
+//#else
+//#if ultra rt
+// Leaves a note of the block's colour and of the light before it, for post/learn.wgsl. Whole numbers up to 2^24 stay exact.
+fn noted(input: MaterialInput, base: vec3<f32>, axis: f32) {
+    var light = 0.0;
+    if axis > 0.9 && input.fluid == 0u {
+        let l = vec2<u32>(round(clamp(input.light, vec2<f32>(0.0), vec2<f32>(1.0)) * 255.0));
+        light = f32(1u + l.x + (l.y << 8u));
+    }
+    let bare = min(base / face_shade(input.normal), vec3<f32>(1.0));
+    let c = vec3<u32>(round(sqrt(max(bare, vec3<f32>(0.0))) * 255.0));
+    set_surface(input.normal, light, f32(c.x + c.y * 256u + c.z * 65536u));
+}
+//#end
+//#end
+
 //#if standard ultra rt
 override relief: f32 = 1.0;
 // Small bumps from the texture itself: a bright texel stands higher than a dark one, and its edges lean. The normal
@@ -140,6 +157,14 @@ fn material(input: MaterialInput) -> Surface {
 //#end
 
     let base = input.albedo.rgb * input.shaded_tint.rgb;
+//#if super
+//#else
+//#if ultra rt
+    if bounce_light > 0.0 && !input.translucent {
+        noted(input, base, axis);
+    }
+//#end
+//#end
     var color: vec3<f32>;
     if input.emission > 0.0 && input.fluid != 2u {
         // Only the bright texels of a lamp shine, not a torch's handle.

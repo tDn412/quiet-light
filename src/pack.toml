@@ -89,19 +89,19 @@ translucent_coverage = "pack" # clear glass has a mirror too
 #end
 #if rt
 #if super
-files = ["cloud_shape.wgsl", "sky_read.wgsl", "other_worlds.wgsl", "lamp_hues.wgsl", "gi.wgsl", "lighting.wgsl", "rays.wgsl", "water.wgsl"]
+files = ["cloud_shape.wgsl", "sky_read.wgsl", "other_worlds.wgsl", "lamp_hues.wgsl", "gi_places.wgsl", "gi.wgsl", "lighting.wgsl", "rays.wgsl", "water.wgsl"]
 #else
-files = ["cloud_shape.wgsl", "sky_read.wgsl", "other_worlds.wgsl", "lighting.wgsl", "rays.wgsl", "water.wgsl"]
+files = ["cloud_shape.wgsl", "sky_read.wgsl", "other_worlds.wgsl", "gi_places.wgsl", "gi.wgsl", "lighting.wgsl", "rays.wgsl", "water.wgsl"]
 #end
+#else
+#if ultra
+files = ["cloud_shape.wgsl", "sky_read.wgsl", "other_worlds.wgsl", "gi_places.wgsl", "gi.wgsl", "lighting.wgsl", "water.wgsl"]
 #else
 files = ["cloud_shape.wgsl", "sky_read.wgsl", "other_worlds.wgsl", "lighting.wgsl", "water.wgsl"]
 #end
-#if ultra rt
-#if super
-reads = ["skymap", "clouds", "lamps", "probes"]
-#else
-reads = ["skymap", "clouds", "lamps"]
 #end
+#if ultra rt
+reads = ["skymap", "clouds", "lamps", "probes"]
 #else
 reads = ["skymap", "clouds"]
 #end
@@ -111,17 +111,13 @@ file = "vertex.wgsl"
 
 [entity]
 file = "entity.wgsl"
-#if super
-files = ["cloud_shape.wgsl", "sky_read.wgsl", "other_worlds.wgsl", "gi.wgsl", "lighting.wgsl", "look.wgsl"]
+#if ultra rt
+files = ["cloud_shape.wgsl", "sky_read.wgsl", "other_worlds.wgsl", "gi_places.wgsl", "gi.wgsl", "lighting.wgsl", "look.wgsl"]
 #else
 files = ["cloud_shape.wgsl", "sky_read.wgsl", "other_worlds.wgsl", "lighting.wgsl", "look.wgsl"]
 #end
 #if ultra rt
-#if super
 reads = ["skymap", "clouds", "lamps", "probes"]
-#else
-reads = ["skymap", "clouds", "lamps"]
-#end
 #else
 reads = ["skymap", "clouds"]
 #end
@@ -164,15 +160,22 @@ buffer = 8388672
 element = "u32"
 keep = "world"
 
-#if super
+#if ultra rt
 [[resource]]
 name = "probes"
 buffer = 83886080
 element = "u32"
 keep = "world"
 
+#if super
+#else
+[[resource]]
+name = "seen"
+buffer = 8388608
+element = "u32"
+keep = "world"
+
 #end
-#if ultra rt
 [[resource]]
 name = "lamps"
 buffer = 2097152
@@ -220,17 +223,19 @@ dispatch = [64, 64, 64]
 workgroup = [4, 4, 4]
 writes = ["lamps"]
 
-#if super
 [[before_world]]
 file = "before/probes.wgsl"
-files = ["cloud_shape.wgsl", "sky_read.wgsl", "other_worlds.wgsl", "gi.wgsl"]
+files = ["cloud_shape.wgsl", "sky_read.wgsl", "other_worlds.wgsl", "gi_places.wgsl", "gi.wgsl"]
 name = "Bounced light"
 option = "bounce_light"
 dispatch = [128, 64, 16]
 workgroup = [4, 4, 4]
+#if super
 reads = ["skymap", "clouds", "lamps"]
-writes = ["probes"]
+#else
+reads = ["skymap", "clouds", "lamps", "seen"]
 #end
+writes = ["probes"]
 
 #end
 #if standard ultra rt
@@ -261,6 +266,19 @@ reads = ["skymap"]
 
 #end
 #if ultra rt
+#if super
+#else
+[[post]]
+file = "post/learn.wgsl"
+files = ["gi_places.wgsl"]
+name = "Block colours"
+option = "bounce_light"
+compute = true
+dispatch = [240, 136, 1]
+workgroup = [8, 8, 1]
+writes = ["seen"]
+
+#end
 [[post]]
 file = "post/compose.wgsl"
 name = "Shade and air"
@@ -401,6 +419,11 @@ id = 5
 sprites = ["block/sunflower_front", "block/sunflower_back"]
 
 #if ultra rt
+# See-through: the rays of the light probes pass (before/probes.wgsl)
+[[materials]]
+id = 6
+sprites = ["block/glass", "block/glass_pane_top", "block/*rail", "block/*rail_on", "block/ladder", "block/vine", "block/iron_bars", "block/iron_chain", "block/cobweb"]
+
 # Lamps whose colour before/lamps.wgsl spreads (its `gives` holds the colours).
 
 # torches and flames
@@ -589,7 +612,7 @@ items = ["contact_darkness", "rays", "glow", "smooth_edges"]
 #if super
 items = ["bounce_light", "shiny_blocks", "rays", "glow", "contact_darkness", "sharpness"]
 #else
-items = ["rays", "glow", "contact_darkness", "sharpness"]
+items = ["bounce_light", "rays", "glow", "contact_darkness", "sharpness"]
 #end
 #end
 
@@ -938,7 +961,7 @@ type = "bool"
 default = true
 
 #end
-#if super
+#if ultra rt
 [[options]]
 id = "bounce_light"
 name = "Bounced light"
@@ -949,6 +972,8 @@ min = 0.0
 max = 2.0
 step = 0.1
 
+#end
+#if super
 [[options]]
 id = "shiny_blocks"
 name = "Shiny blocks"

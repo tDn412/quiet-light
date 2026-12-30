@@ -15,8 +15,10 @@ var<private> grain: f32 = 0.5;     // a number of this pixel and this frame, 0..
 //#if rt
 var<private> sun_seen: f32 = -1.0; // what a ray to the sun found, or -1 where none was sent
 //#end
-//#if super
+//#if ultra rt
 override bounce_light: f32 = 1.0;
+//#end
+//#if super
 var<private> lamps_seen: vec4<f32> = vec4<f32>(0.0); // lamplight found by rays (rays.wgsl), and how far to trust it
 //#end
 
@@ -251,15 +253,18 @@ fn light_at(position: vec3<f32>, normal: vec3<f32>, facing: f32, light: vec2<f32
         lamp = mix(lamp, mix(lamps_seen.rgb, own, 0.5) * lamp_light + lamp * 0.14, lamps_seen.a);
     }
 //#end
-//#if super
-    let back = bounced(position, normal) * bounce_light;
+//#if ultra rt
+    var back = vec3<f32>(0.0);
+    if bounce_light > 0.0 {
+        back = bounced(position, normal) * bounce_light;
+    }
 //#end
     if frame.dimension != 0 {
         // Vanilla's light, its lamp share remade warm.
         let lamps = smoothstep(0.0, 0.6, level.x);
         let plain = other_light(lightmap * 1.3, position, normal);
         out.around = mix(plain, max(plain * 0.45, lamp), lamps * 0.75);
-//#if super
+//#if ultra rt
         out.around += back;
 //#end
         return out;
@@ -290,9 +295,12 @@ fn light_at(position: vec3<f32>, normal: vec3<f32>, facing: f32, light: vec2<f32
         }
     }
     // Light thrown up from sunlit ground, on what stands in the open.
-//#if super
+//#if ultra rt
     let far = abs(position);
-    let near = (1.0 - smoothstep(48.0, 61.0, max(far.x, far.z))) * (1.0 - smoothstep(22.0, 29.0, far.y)) * f32(frame.has_ray_tracing) * min(bounce_light, 1.0);
+    var near = (1.0 - smoothstep(48.0, 61.0, max(far.x, far.z))) * (1.0 - smoothstep(22.0, 29.0, far.y)) * min(bounce_light, 1.0);
+//#if super
+    near *= f32(frame.has_ray_tracing);
+//#end
     out.around += back + beam * (0.085 * open * (1.0 - near)) * vec3<f32>(1.0, 0.95, 0.80);
 //#else
     out.around += beam * (0.085 * open) * vec3<f32>(1.0, 0.95, 0.80);

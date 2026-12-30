@@ -1,4 +1,6 @@
 // Works out an eighth of the light probes a frame (gi.wgsl): 16 rays from each, and what they meet gives back.
+// Super Ultra's rays are the graphics card's own. In Ultra and RT they walk from block to block through Horizon's grid of
+// the blocks around the camera, which any card can do.
 const RAYS: i32 = 16;
 const WAYS: f32 = 128.0; // eight turns make a round of 128 even directions, the same every time, so that the light stands still
 override lamp_light: f32 = 1.0;
@@ -25,10 +27,134 @@ fn lamp_tone(at: vec3<f32>) -> vec3<f32> {
     return mix(warm, min(near / max(luma(near), 1e-4), vec3<f32>(2.2)), much);
 }
 
+//#if super
+//#else
+override shadows: bool = true;
+override coloured_glass: bool = true;
+const STEPS: i32 = 44; // the most blocks a ray passes through
+
+// What stops a ray: anything but air, water, listed plants, small lamps, glass and the like (the ids below 30 in pack.toml).
+fn stops(b: GridBlock) -> bool {
+    return b.filled && b.fluid != BLOCK_FLUID_WATER && b.fluid != BLOCK_FLUID_OTHER && (b.material < 2u || b.material >= 30u);
+}
+
+// The sun or the moon at a lit face, coloured by the stained glass before it.
+fn beam_at(there: vec3<f32>, normal: vec3<f32>, open: f32) -> vec3<f32> {
+    if !shadows || frame.has_shadow == 0u {
+        return vec3<f32>(smoothstep(0.7, 0.95, open));
+    }
+    let away = length(there.xz) / max(frame.shadow_distance, 1.0);
+    let k = frame.shadow_distortion;
+    let grow = 1.0 + away * k / (1.0 - k);
+    let p = shadow_position(there + normal * min(0.03 + 1.6 * frame.shadow_center_texel * grow * grow, 0.4));
+    if away > 0.95 || any(p < vec3<f32>(0.0)) || any(p > vec3<f32>(1.0)) {
+        return vec3<f32>(smoothstep(0.7, 0.95, open));
+    }
+    let lit = textureSampleCompareLevel(shadow_map, shadow_sampler, p.xy, p.z - 0.0002);
+    if lit <= 0.0 || !coloured_glass || textureSampleCompareLevel(shadow_map_translucent, shadow_sampler, p.xy, p.z - 0.0003) > 0.99 {
+        return vec3<f32>(lit);
+    }
+    let c = textureLoad(shadow_color, vec2<i32>(p.xy * vec2<f32>(textureDimensions(shadow_color))), 0);
+    if c.a > 0.995 {
+        return vec3<f32>(lit);
+    }
+    return lit * mix(vec3<f32>(1.0), pow(c.rgb / max(max(c.r, max(c.g, c.b)), 0.02), vec3<f32>(1.35)), sat1(c.a * 2.0));
+}
+
+// What a ray from the middle of a cell brings back; a is 1 where it flew off into the sky.
+fn met(start: vec3<f32>, way: vec3<f32>) -> vec4<f32> {
+    let from_corner = start - block_grid.xyz;
+    var cell = vec3<i32>(floor(from_corner));
+    let forward = vec3<i32>(select(vec3<f32>(-1.0), vec3<f32>(1.0), way > vec3<f32>(0.0)));
+    let each = abs(vec3<f32>(1.0) / select(way, vec3<f32>(1e-6), abs(way) < vec3<f32>(1e-6)));
+    let into = from_corner - floor(from_corner);
+    var next = select(into, vec3<f32>(1.0) - into, way > vec3<f32>(0.0)) * each;
+    var b: GridBlock;
+    var axis = 0;
+    var gone = 0.0;
+    var found = false;
+    for (var i = 0; i < STEPS; i++) {
+        axis = select(select(2, 1, next.y < next.z), select(2, 0, next.x < next.z), next.x < next.y);
+        gone = next[axis];
+        next[axis] += each[axis];
+        cell[axis] += forward[axis];
+        b = block_at(cell);
+        if stops(b) {
+            found = true;
+            break;
+        }
+    }
+    if !found {
+        return vec4<f32>(0.0, 0.0, 0.0, step(0.0, way.y));
+    }
+    if b.fluid == BLOCK_FLUID_LAVA {
+        return vec4<f32>(vec3<f32>(1.0, 0.36, 0.07) * 1.3, 0.0);
+    }
+    var normal = vec3<f32>(0.0);
+    normal[axis] = -f32(forward[axis]);
+    let there = start + way * gone;
+    let w = frame.camera_block + vec3<i32>(floor(there + frame.camera_fraction - normal * 0.5));
+    let front = w + vec3<i32>(normal);
+
+    let solid = seen_slot(w);
+    var colour = select(vec3<f32>(0.26, 0.25, 0.23), vec3<f32>(0.10, 0.17, 0.05), b.material == 1u);
+    if seen[solid] == probe_place(w) {
+        colour = seen_colour(seen[solid + 1u]);
+    }
+    // How open the place before it is: as drawn there last, or by the rays its own probe lost to the sky.
+    let at = probe_slot(front);
+    let known = probes[at + 6u] == probe_place(front);
+    var open = 0.0;
+    if known {
+        open = sat1(f32((probes[at + 7u] >> 16u) & 255u) / 64.0 * 1.7);
+    }
+    var lamp = 0.0;
+    let air = seen_slot(front);
+    if seen[air] == (probe_place(front) | SEEN_AIR) {
+        let level = light_curve(unpack4x8unorm(seen[air + 1u]).xy);
+        lamp = level.x;
+        open = level.y;
+    }
+    var on = vec3<f32>(0.0);
+    if lamp > 0.0 {
+        on = lamp_tone(there + normal * 0.5) * (pow(lamp, 1.2) * 0.80 * lamp_light);
+    }
+    if known && probes[at] != PROBE_NONE {
+        on += spread_out(probes[at + u32(axis) * 2u + select(1u, 0u, forward[axis] < 0)]);
+    }
+    if frame.dimension == 0 {
+        on += land_sky() * (0.45 * pow(open, 1.25));
+        let facing = dot(normal, frame.light_direction);
+        let beam = land_beam();
+        if facing > 0.0 && beam.g > 0.0005 {
+            on += beam * facing * beam_at(there, normal, open);
+        }
+    }
+    return vec4<f32>(clamp(min(colour, vec3<f32>(0.85)) * on, vec3<f32>(0.0), vec3<f32>(8.0)), 0.0);
+}
+
+// Whether a surface or somebody near one could ask this cell: a block touches it, or lies a little below.
+fn wanted(cell: vec3<i32>) -> bool {
+    for (var i = 0; i < 27; i++) {
+        let b = block_at(cell + vec3<i32>(i % 3, (i / 3) % 3, i / 9) - vec3<i32>(1));
+        if i != 13 && stops(b) {
+            return true;
+        }
+    }
+    return stops(block_at(cell - vec3<i32>(0, 2, 0)));
+}
+//#end
+
 fn compute(input: ComputeInput) {
+//#if super
     if !input.in_bounds || frame.has_ray_tracing == 0u {
         return;
     }
+//#else
+    if !input.in_bounds || block_grid.w == 0.0 {
+        return;
+    }
+//#end
     let size = vec3<i32>(128, 64, 128);
     let c = vec3<i32>(i32(input.cell.x), i32(input.cell.y), i32(input.cell.z * 8u + (frame.frame_index & 7u)));
     let first = frame.camera_block - size / 2;
@@ -36,8 +162,17 @@ fn compute(input: ComputeInput) {
     let slot = probe_slot(w);
     let place = probe_place(w);
     // Nothing to work out inside a block. Listed plants, leaves (1 to 4) and small lamps (10 to 29) leave room for light.
-    let b = block_at(block_cell(vec3<f32>(w - frame.camera_block) + vec3<f32>(0.5) - frame.camera_fraction));
-    if b.filled && b.fluid == BLOCK_FLUID_NONE && (b.material == 0u || b.material >= 30u) {
+    let own = block_cell(vec3<f32>(w - frame.camera_block) + vec3<f32>(0.5) - frame.camera_fraction);
+    let b = block_at(own);
+//#if super
+    let shut = b.filled && b.fluid == BLOCK_FLUID_NONE && (b.material == 0u || b.material >= 30u);
+//#else
+    let shut = b.filled && b.material != 1u && (stops(b) || b.fluid == BLOCK_FLUID_LAVA) || !wanted(own);
+//#end
+    if shut {
+        if probes[slot] == PROBE_NONE && probes[slot + 6u] == place {
+            return;
+        }
         for (var i = 0u; i < 6u; i++) {
             probes[slot + i] = PROBE_NONE;
         }
@@ -46,20 +181,26 @@ fn compute(input: ComputeInput) {
         return;
     }
     var times = 0u;
+    var was_open = 0u; // rays lost to the sky: this round so far, then the last whole round
     if probes[slot + 6u] == place {
-        times = probes[slot + 7u];
+        times = probes[slot + 7u] & 255u;
+        was_open = probes[slot + 7u] >> 8u;
     }
     // Off the middle: crossed plants and the tops of slabs run through it.
     let start = vec3<f32>(w - frame.camera_block) - frame.camera_fraction + vec3<f32>(0.59, 0.66, 0.43);
 
     var face: array<vec3<f32>, 6>;
+//#if super
     let overworld = frame.dimension == 0;
     let beam = land_beam();
     let sky = land_sky();
+//#end
+    var lost = 0u;
     // Neighbours are at different turns, so what one turn sees more of evens out between them.
     let turn = (i32(times) + w.x + w.y * 3 + w.z * 5) & 7;
     for (var k = 0; k < RAYS; k++) {
         let way = way_of(k, turn);
+//#if super
         let hit = trace(start, way, 48.0);
         var light = vec3<f32>(0.0);
         if hit.distance >= 0.0 {
@@ -83,6 +224,11 @@ fn compute(input: ComputeInput) {
             }
             light = clamp(light, vec3<f32>(0.0), vec3<f32>(8.0));
         }
+//#else
+        let back = met(start, way);
+        let light = back.rgb;
+        lost += u32(back.a);
+//#end
         for (var a = 0; a < 3; a++) {
             let i = a * 2 + select(1, 0, way[a] > 0.0);
             face[i] += light * abs(way[a]);
@@ -96,7 +242,7 @@ fn compute(input: ComputeInput) {
     if times >= 8u {
         for (var k = 0; k < 6; k++) {
             let q = probe_slot(w + sixes[k]);
-            if probes[q] != PROBE_NONE && probes[q + 6u] == probe_place(w + sixes[k]) && probes[q + 7u] >= 8u {
+            if probes[q] != PROBE_NONE && probes[q + 6u] == probe_place(w + sixes[k]) && (probes[q + 7u] & 255u) >= 8u {
                 beside[others] = q;
                 others++;
             }
@@ -125,5 +271,8 @@ fn compute(input: ComputeInput) {
         probes[slot + i] = fold(v);
     }
     probes[slot + 6u] = place;
-    probes[slot + 7u] = select(times + 1u, 64u + ((times + 1u) & 7u), times >= 71u);
+    // 0 to 64 of the 64 rays that go up in a round.
+    let so_far = select(was_open & 255u, 0u, n == 0u) + lost;
+    let last = select((was_open >> 8u) & 255u, so_far, n == 7u || times < 8u);
+    probes[slot + 7u] = select(times + 1u, 64u + ((times + 1u) & 7u), times >= 71u) | (so_far << 8u) | (last << 16u);
 }
