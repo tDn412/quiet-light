@@ -3,7 +3,7 @@ override contact_darkness: f32 = 0.8;
 override rays: f32 = 0.5;
 
 fn post(input: PostInput) -> vec4<f32> {
-    var c = max(input.color.rgb, vec3<f32>(0.0));
+    var c = with_other_sky(max(input.color.rgb, vec3<f32>(0.0)), input.uv, input.depth);
     if contact_darkness > 0.0 && input.depth > 0.0 {
         // Half size: only the texels on this pixel's own surface count.
         let size = vec2<f32>(textureDimensions(contact));

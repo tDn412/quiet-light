@@ -153,6 +153,24 @@ fn mist_before(position: vec3<f32>, away: f32) -> f32 {
     let thick = select((exp(-a) - exp(-b)) / select(rise, 1.0, abs(rise) < 0.01), exp(-a), abs(rise) < 0.01);
     return 0.8 * (1.0 - exp(-away * thick * 0.006 * damp));
 }
+// What the air of the Nether and the End does to a colour seen through it. `amount`: vanilla's fog there.
+fn other_haze(color: vec3<f32>, position: vec3<f32>, amount: f32) -> vec3<f32> {
+    let away = length(position);
+    var thick = 0.0016;
+    if frame.dimension == -1 {
+        // Smoke that drifts, 256 blocks to a tile.
+        let p = (cloud_camera().xz + position.xz * 0.6) * (16.0 / CLOUD_TILE);
+        thick = 0.004 + 0.016 * smoothstep(0.35, 0.75, textureSampleLevel(land, land_sampler, p, 0.0).g);
+    }
+    let through = (1.0 - amount * amount) * exp(-away * thick * haze);
+    var air = other_sky(position / max(away, 1e-3));
+//#if lite
+    // Without a last pass to paint what lies behind everything, the far edge fades into what Minecraft paints there.
+    air = mix(air, frame.fog_color, smoothstep(0.4, 1.0, amount));
+//#end
+    return mix(air, color, through);
+}
+
 fn fogged(color: vec3<f32>, position: vec3<f32>, open: f32) -> vec3<f32> {
     let amount = vanilla_fog(position);
     if is_other() && frame.eye_in == 0u && frame.blindness <= 0.0 && frame.darkness <= 0.0 {

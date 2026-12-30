@@ -15,7 +15,7 @@ fn post(input: PostInput) -> vec4<f32> {
     if smooth_edges {
         c = softened(input);
     }
-    c = max(c, vec3<f32>(0.0));
+    c = with_other_sky(max(c, vec3<f32>(0.0)), input.uv, input.depth);
     if contact_darkness > 0.0 && input.depth > 0.0 {
         // Quarter size, in a pattern of four by four: all sixteen, but only those on this pixel's own surface.
         let size = vec2<i32>(textureDimensions(contact));

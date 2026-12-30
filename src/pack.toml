@@ -74,7 +74,7 @@ lights = true
 
 [sky]
 file = "sky.wgsl"
-files = ["cloud_shape.wgsl", "sky_read.wgsl", "other_worlds.wgsl"]
+files = ["stars.wgsl", "cloud_shape.wgsl", "sky_read.wgsl", "other_worlds.wgsl"]
 reads = ["skymap", "clouds"]
 clouds = { option = "clouds_on", values = [2] }
 sun = false
@@ -264,6 +264,7 @@ reads = ["skymap"]
 [[post]]
 file = "post/compose.wgsl"
 name = "Shade and air"
+files = ["other_worlds.wgsl", "stars.wgsl", "post/other_sky.wgsl"]
 
 [[post]]
 file = "post/gather.wgsl"
@@ -319,7 +320,7 @@ option = "glow"
 file = "post/finish.wgsl"
 name = "Finish"
 #if standard
-files = ["post/smooth_edges.wgsl"]
+files = ["post/smooth_edges.wgsl", "other_worlds.wgsl", "stars.wgsl", "post/other_sky.wgsl"]
 #else
 reads = ["gathered"]
 #end
