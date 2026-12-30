@@ -15,6 +15,13 @@ override clouds_on: u32 = 1u; // Off, Quiet Light's, Minecraft's
 fn beam_color() -> vec3<f32> {
     return textureLoad(skymap, vec2<i32>(0, 258), 0).rgb;
 }
+// The same two as they fall on the land: by day the sun stronger and the shade deeper (before/sky.wgsl).
+fn land_beam() -> vec3<f32> {
+    return textureLoad(skymap, vec2<i32>(5, 258), 0).rgb;
+}
+fn land_sky() -> vec3<f32> {
+    return textureLoad(skymap, vec2<i32>(6, 258), 0).rgb;
+}
 fn sky_light() -> vec3<f32> {
     return textureLoad(skymap, vec2<i32>(1, 258), 0).rgb;
 }

@@ -22,7 +22,13 @@ fn post(input: PostInput) -> vec4<f32> {
     let down = select(p - u, d - p, distance(d, p) < distance(u, p));
     var n = normalize(cross(down, across) + vec3<f32>(0.0, 1e-7, 0.0));
     n = select(n, -n, dot(n, p) > 0.0);
+//#if standard
+    // Sixteen turns in a square of four by four, which finish.wgsl averages away.
+    let cell = vec2<u32>(input.pixel) & vec2<u32>(3u);
+    let turn = (f32(((cell.x + cell.y * 4u) * 7u) & 15u) + 0.5) / 16.0;
+//#else
     let turn = fract(52.9829189 * fract(dot(floor(input.pixel) + vec2<f32>(5.588238 * f32(frame.frame_index & 31u)), vec2<f32>(0.06711056, 0.00583715))));
+//#end
     let fade = 1.0 - smoothstep(48.0, 96.0, away);
 //#if rt
     if frame.has_ray_tracing == 1u {
@@ -39,12 +45,20 @@ fn post(input: PostInput) -> vec4<f32> {
         return vec4<f32>(fade * (1.0 - hit.distance / far));
     }
 //#end
+//#if standard
+    let reach = 1.1;
+    let widest = 0.09;
+    const POINTS = 6;
+//#else
     let reach = 1.3;
-    let size = clamp(reach * frame.projection[1][1] * 0.5 / max(away, 0.1), 0.004, 0.16);
+    let widest = 0.16;
+    const POINTS = 10;
+//#end
+    let size = clamp(reach * frame.projection[1][1] * 0.5 / max(away, 0.1), 0.004, widest);
     let shape = vec2<f32>(frame.resolution.y / frame.resolution.x, 1.0);
     var sum = 0.0;
-    for (var i = 0; i < 10; i++) {
-        let along = (f32(i) + 0.3 + 0.7 * fract(turn * 7.0)) / 10.0;
+    for (var i = 0; i < POINTS; i++) {
+        let along = (f32(i) + 0.3 + 0.7 * fract(turn * 7.0)) / f32(POINTS);
         let a = (f32(i) * 2.399963) + turn * 2.0 * PI;
         let uv = input.uv + vec2<f32>(cos(a), sin(a)) * shape * size * along;
         if any(uv < vec2<f32>(0.0)) || any(uv > vec2<f32>(1.0)) {
@@ -54,5 +68,5 @@ fn post(input: PostInput) -> vec4<f32> {
         let far = dot(v, v);
         sum += max(dot(v, n) - 0.02 - 0.0015 * away, 0.0) / (sqrt(far) + 0.05) * sat1(1.0 - far / (reach * reach));
     }
-    return vec4<f32>(fade * sat1(sum / 10.0 * 2.2));
+    return vec4<f32>(fade * sat1(sum / f32(POINTS) * 2.6), input.depth, 0.0, 0.0);
 }

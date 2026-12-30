@@ -25,7 +25,7 @@ name = "Quiet Light RT"
 description = "Quiet Light with ray traced shadows and reflections. Needs a graphics card with ray tracing."
 #end
 #end
-version = "1.0.0"
+version = "1.1.0"
 api = "0.2"
 authors = ["tDn412"]
 license = "MIT"
@@ -40,8 +40,8 @@ resolution = 1024
 distance = 48.0
 #end
 #if standard
-resolution = 1024
-distance = 64.0
+resolution = 1536
+distance = 128.0
 #end
 #if ultra rt
 #if super
@@ -231,6 +231,8 @@ reads = ["skymap", "clouds", "lamps"]
 writes = ["probes"]
 #end
 
+#end
+#if standard ultra rt
 [[post]]
 file = "post/contact.wgsl"
 name = "Contact darkness"
@@ -343,6 +345,11 @@ sprites = ["block/polished_*", "block/quartz_block*", "block/obsidian", "block/p
 id = "metal"
 sprites = ["block/iron_block", "block/gold_block", "block/netherite_block", "block/copper_block", "block/cut_copper", "block/exposed_copper", "block/exposed_cut_copper", "block/iron_trapdoor", "block/iron_door_*", "block/anvil*"]
 #end
+
+# Upper halves: their foot is not on the ground (material.wgsl).
+[[tags]]
+id = "tall_tops"
+sprites = ["block/tall_grass_top", "block/large_fern_top", "block/lilac_top", "block/rose_bush_top", "block/peony_top", "block/sunflower_top"]
 
 # What the wind moves (vertex.wgsl).
 
@@ -540,10 +547,10 @@ items = ["page:light", "page:sky", "page:water", "page:effects", "page:colour"]
 id = "light"
 name = "Light and shadows"
 #if lite
-items = ["shadows", "mob_shadows", "shadow_resolution", "shadow_distance", "lamp_light", "light_colour", "wind", "wet_ground"]
+items = ["shadows", "mob_shadows", "shadow_depth", "shadow_resolution", "shadow_distance", "lamp_light", "light_colour", "wind", "wet_ground"]
 #end
 #if standard ultra rt
-items = ["shadows", "mob_shadows", "shadow_softness", "shadow_resolution", "shadow_distance", "cloud_shadows", "lamp_light", "light_colour", "wind", "wet_ground"]
+items = ["shadows", "mob_shadows", "shadow_depth", "shadow_softness", "shadow_resolution", "shadow_distance", "cloud_shadows", "lamp_light", "light_colour", "wind", "wet_ground"]
 #end
 
 [[pages]]
@@ -565,7 +572,7 @@ items = ["water_waves", "water_clarity", "reflections"]
 id = "effects"
 name = "Effects"
 #if standard
-items = ["rays", "glow", "smooth_edges"]
+items = ["contact_darkness", "rays", "glow", "smooth_edges"]
 #else
 #if super
 items = ["bounce_light", "shiny_blocks", "rays", "mist", "glow", "contact_darkness", "sharpness"]
@@ -598,6 +605,16 @@ description = "Mobs and players cast shadows too."
 type = "bool"
 default = true
 
+[[options]]
+id = "shadow_depth"
+name = "Shadow depth"
+description = "How dark shadows are beside sunlit ground. 0 is the soft, pale shade of version 1.0."
+type = "float"
+default = 1.0
+min = 0.0
+max = 1.5
+step = 0.05
+
 #if standard ultra rt
 [[options]]
 id = "shadow_softness"
@@ -625,7 +642,11 @@ name = "Shadow resolution"
 description = "Higher is sharper and slower."
 type = "choice"
 values = ["512", "1024", "1536", "2048", "4096"]
+#if lite
 default = "1024"
+#else
+default = "1536"
+#end
 
 #end
 #if ultra rt
@@ -661,7 +682,7 @@ name = "Shadow distance"
 description = "How far shadows reach, in blocks."
 type = "choice"
 values = ["32", "48", "64", "80", "96", "128", "192"]
-default = "64"
+default = "128"
 
 #end
 
@@ -876,7 +897,7 @@ max = 1.5
 step = 0.1
 
 #end
-#if ultra rt
+#if standard ultra rt
 [[options]]
 id = "contact_darkness"
 name = "Contact darkness"
@@ -887,6 +908,8 @@ min = 0.0
 max = 1.5
 step = 0.05
 
+#end
+#if ultra rt
 [[options]]
 id = "mist"
 name = "Mist"

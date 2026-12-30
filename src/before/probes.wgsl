@@ -54,8 +54,8 @@ fn compute(input: ComputeInput) {
 
     var face: array<vec3<f32>, 6>;
     let overworld = frame.dimension == 0;
-    let beam = beam_color();
-    let sky = sky_light();
+    let beam = land_beam();
+    let sky = land_sky();
     // Neighbours are at different turns, so what one turn sees more of evens out between them.
     let turn = (i32(times) + w.x + w.y * 3 + w.z * 5) & 7;
     for (var k = 0; k < RAYS; k++) {

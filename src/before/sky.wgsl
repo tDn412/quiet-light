@@ -4,6 +4,7 @@
 // constants were fitted to a numeric atmosphere (after Hillaire 2020); about 12% off on average.
 override sky_depth: f32 = 1.0;
 override sunset: f32 = 1.0;
+override shadow_depth: f32 = 1.0;
 
 const EXTINCTION = vec3<f32>(0.06149, 0.14201, 0.2714);
 const RAYLEIGH = vec3<f32>(0.04642, 0.10846, 0.2648);
@@ -90,6 +91,11 @@ fn beam_light() -> vec3<f32> {
     return c * up * (1.0 - 0.94 * frame.rain);
 }
 
+// How much stronger the sun and how much weaker the sky's light falls on the land, for shadows that stand out. Not in rain.
+fn day_share() -> f32 {
+    return shadow_depth * smoothstep(-0.02, 0.15, frame.sun_direction.y) * (1.0 - frame.rain);
+}
+
 fn compute(input: ComputeInput) {
     if !input.in_bounds {
         return;
@@ -116,6 +122,8 @@ fn compute(input: ComputeInput) {
                 let now = select(0.0, 1.0, frame.precipitation == 1u);
                 c = vec4<f32>(select(now, mix(was.r, now, 1.0 - exp(-frame.delta_time * 0.7)), was.a > 0.5), 0.0, 0.0, 1.0);
             }
+            case 5u: { c = vec4<f32>(beam_light() * (1.0 + 0.24 * day_share()), 1.0); }
+            case 6u: { c = vec4<f32>(sky_light() * (vec3<f32>(1.0) - vec3<f32>(0.47, 0.43, 0.36) * day_share()), 1.0); }
             default: {}
         }
     }

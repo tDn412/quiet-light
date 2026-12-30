@@ -4,6 +4,7 @@ override glow: f32 = 0.4;
 //#if standard
 override smooth_edges: bool = true;
 override rays: f32 = 0.5;
+override contact_darkness: f32 = 0.8;
 //#else
 override sharpness: f32 = 0.4;
 //#end
@@ -15,6 +16,21 @@ fn post(input: PostInput) -> vec4<f32> {
         c = softened(input);
     }
     c = max(c, vec3<f32>(0.0));
+    if contact_darkness > 0.0 && input.depth > 0.0 {
+        // Half size, in a pattern of four by four: all sixteen, but only those on this pixel's own surface.
+        let size = vec2<i32>(textureDimensions(contact));
+        let lo = vec2<i32>(floor(input.uv * vec2<f32>(size) - vec2<f32>(1.5)));
+        var sum = 0.0;
+        var total = 1e-4;
+        for (var i = 0; i < 16; i++) {
+            let v = textureLoad(contact, clamp(lo + vec2<i32>(i & 3, i >> 2u), vec2<i32>(0), size - vec2<i32>(1)), 0).rg;
+            let w = max(1.0 - abs(v.g / input.depth - 1.0) * 25.0, 0.0);
+            sum += v.r * w;
+            total += w;
+        }
+        let bright = smoothstep(0.8, 2.5, max(c.r, max(c.g, c.b)));
+        c *= 1.0 - sum / total * contact_darkness * 0.75 * (1.0 - bright) * (1.0 - vanilla_fog(view_position(input.uv, input.depth)));
+    }
     if rays > 0.0 {
         // Between texels, so four reads average sixteen and hide the shafts' dither.
         let t = 1.0 / vec2<f32>(textureDimensions(shafts));

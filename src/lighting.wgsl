@@ -58,6 +58,39 @@ fn soft_shadow(p: vec3<f32>, texels: f32, slope: f32) -> f32 {
 }
 //#end
 
+//#if standard
+// As Ultra's soft_shadow, sharp at the foot of what casts it and wider away from it, but with the same points at every
+// pixel: nothing gathers frames here, so chance would show as grain.
+fn still_shadow(p: vec3<f32>, texels: f32, slope: f32) -> f32 {
+    let size = frame.shadow_resolution;
+    let deep = 2.0 * frame.shadow_distance + 740.0;
+    let search = clamp(0.35 * shadow_softness * texels, 1.0, 3.5);
+    let middle = vec2<i32>(p.xy * size);
+    var sum = 0.0;
+    var found = 0.0;
+    for (var i = 0; i < 9; i++) {
+        let o = vec2<f32>(f32(i % 3 - 1), f32(i / 3 - 1)) * search;
+        let z = textureLoad(shadow_map, clamp(middle + vec2<i32>(round(o)), vec2<i32>(0), vec2<i32>(i32(size) - 1)), 0);
+        if z < p.z - 0.0002 - length(o) / max(texels, 1e-3) * slope / deep {
+            sum += z;
+            found += 1.0;
+        }
+    }
+    if found == 0.0 {
+        return 1.0;
+    }
+    let gap = (p.z - sum / found) * deep;
+    let r = clamp(gap * 0.030 * shadow_softness * texels, 0.7, max(search, 0.7));
+    let z = p.z - 0.0002 - r / max(texels, 1e-3) * slope / deep;
+    var lit = 0.0;
+    for (var i = 0; i < 12; i++) {
+        let a = f32(i) * 2.399963;
+        lit += textureSampleCompareLevel(shadow_map, shadow_sampler, p.xy + vec2<f32>(cos(a), sin(a)) * (sqrt((f32(i) + 0.5) / 12.0) * r / size), z);
+    }
+    return lit / 12.0;
+}
+//#end
+
 // How much of the beam reaches a point, 0..1.
 fn beam_visibility(position: vec3<f32>, normal: vec3<f32>, open: f32) -> f32 {
     // Past the shadow map's reach: what stands in full sky light stands in the sun.
@@ -88,16 +121,13 @@ fn beam_visibility(position: vec3<f32>, normal: vec3<f32>, open: f32) -> f32 {
 //#end
 //#if standard
     var lit = 0.0;
-    if away > 0.5 {
-        // Far off a soft edge is thinner than a pixel: one comparison looks the same as four.
+    if length(position.xz) > 44.0 {
+        // Far off a soft edge is thinner than a pixel: one comparison looks the same as many.
         lit = textureSampleCompareLevel(shadow_map, shadow_sampler, p.xy, z);
     } else {
-        // Each comparison already blends two by two texels, so four of them cover four by four.
-        let r = shadow_softness / frame.shadow_resolution;
-        lit = 0.25 * (textureSampleCompareLevel(shadow_map, shadow_sampler, p.xy + vec2<f32>(-r, -r), z)
-            + textureSampleCompareLevel(shadow_map, shadow_sampler, p.xy + vec2<f32>(r, -r), z)
-            + textureSampleCompareLevel(shadow_map, shadow_sampler, p.xy + vec2<f32>(-r, r), z)
-            + textureSampleCompareLevel(shadow_map, shadow_sampler, p.xy + vec2<f32>(r, r), z));
+        let c = dot(normal, frame.light_direction);
+        let slope = min(sqrt(max(1.0 - c * c, 0.0)) / max(c, 0.05), 4.0);
+        lit = still_shadow(p, 1.0 / max(frame.shadow_center_texel * pow(grow, 1.5), 1e-4), slope);
     }
 //#end
 //#if ultra rt
@@ -151,6 +181,11 @@ fn lamp_hue(position: vec3<f32>) -> vec4<f32> {
 }
 //#end
 
+// How bright a lamp lights at a level of light_curve.
+fn lamp_strength(level: f32) -> f32 {
+    return pow(level, 1.2) * 1.9;
+}
+
 fn lamp_color(held: vec3<f32>, position: vec3<f32>) -> vec3<f32> {
 //#if ultra rt
     var warm = vec3<f32>(1.36, 0.94, 0.52);
@@ -180,7 +215,7 @@ fn light_at(position: vec3<f32>, normal: vec3<f32>, facing: f32, light: vec2<f32
     let level = light_curve(light);
     var lamp = vec3<f32>(0.0);
     if level.x > 0.0 {
-        lamp = lamp_color(held, position + normal * 0.5) * (pow(level.x, 1.35) * 1.15 * lamp_light);
+        lamp = lamp_color(held, position + normal * 0.5) * (lamp_strength(level.x) * lamp_light);
     }
 //#if super
     // A little of vanilla's light stays in a lamp's shadow, so that no corner a player lit goes black.
@@ -206,9 +241,9 @@ fn light_at(position: vec3<f32>, normal: vec3<f32>, facing: f32, light: vec2<f32
     let open = pow(level.y, 1.25);
     // What is always there, so that a dark cave is dark and not black.
     let least = mix(0.004, 0.028, frame.brightness) * vec3<f32>(0.80, 0.90, 1.12);
-    out.around = sky_light() * open + lamp + least;
+    out.around = land_sky() * open + lamp + least;
 
-    let beam = beam_color();
+    let beam = land_beam();
     if facing > 0.0 && light.y > 0.02 {
         if beam.g > 0.0005 {
             var lit = facing * smoothstep(0.0, 0.25, light.y);

@@ -18,7 +18,11 @@ fn post(input: PostInput) -> vec4<f32> {
     let end = view_position(input.uv, max(input.depth, 1e-5));
     let long = max(length(end), 1e-3);
     let dir = end / long;
+    //#if standard
+    let reach = min(long, min(frame.shadow_distance * 0.7, 45.0));
+//#else
     let reach = min(long, frame.shadow_distance * 0.7);
+//#end
     // Each pixel starts at its own offset, which later passes blur away.
 //#if standard
     let start = fract(52.9829189 * fract(dot(floor(input.pixel), vec2<f32>(0.06711056, 0.00583715))));

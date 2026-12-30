@@ -3,6 +3,11 @@ override wet_ground: bool = true;
 
 const LEAF_TAG: u32 = 1u; // [[tags]], in the manifest's order
 //#if super
+const TALL_TAG: u32 = 8u;
+//#else
+const TALL_TAG: u32 = 2u;
+//#end
+//#if super
 const POLISHED_TAG: u32 = 2u;
 const METAL_TAG: u32 = 4u;
 override shiny_blocks: f32 = 1.0;
@@ -102,7 +107,13 @@ fn material(input: MaterialInput) -> Surface {
     } else if input.fluid == 2u {
         color = input.albedo.rgb * vec3<f32>(2.1, 1.75, 1.35);
     } else {
-        let l = light_at(input.position, normal, facing, input.light, input.colored_light, input.lightmap);
+        var l = light_at(input.position, normal, facing, input.light, input.colored_light, input.lightmap);
+        if plant && (input.tags & TALL_TAG) == 0u {
+            // Little light finds its way down between the stems.
+            let foot = 1.0 - smoothstep(0.0, 0.75, fract(input.position.y + frame.camera_fraction.y + 0.001));
+            l.around *= 1.0 - 0.50 * foot;
+            l.beam *= 1.0 - 0.38 * foot;
+        }
         color = shine(base, normal, l);
         // The waves above throw moving light on what lies under water.
         if frame.eye_in == 1u && normal.y > 0.5 && input.light.y > 0.3 {

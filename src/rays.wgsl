@@ -30,11 +30,11 @@ fn trace_mirror(position: vec3<f32>, way: vec3<f32>) -> vec4<f32> {
     }
     let level = light_curve(hit.light);
     var l: Lit;
-    l.around = (sky_light() + beam_color() * 0.085) * pow(level.y, 1.25) + vec3<f32>(1.36, 0.94, 0.52) * (pow(level.x, 1.35) * 1.15 * lamp_light) + vec3<f32>(0.01);
+    l.around = (land_sky() + land_beam() * 0.085) * pow(level.y, 1.25) + vec3<f32>(1.36, 0.94, 0.52) * (lamp_strength(level.x) * lamp_light) + vec3<f32>(0.01);
 //#if super
     let there = hit.position + hit.normal * 0.02;
     let lamp = lamp_color(vec3<f32>(0.0), there + hit.normal * 0.5) * (pow(level.x, 1.35) * lamp_light);
-    l.around = sky_light() * pow(level.y, 1.25) + lamp + vec3<f32>(0.01);
+    l.around = land_sky() * pow(level.y, 1.25) + lamp + vec3<f32>(0.01);
     if frame.dimension != 0 {
         // As `light_at` does it, with the light vanilla has where the mirror is.
         l.around = mix(plain_light, max(plain_light * 0.45, lamp), smoothstep(0.0, 0.6, level.x) * 0.75);
@@ -42,10 +42,10 @@ fn trace_mirror(position: vec3<f32>, way: vec3<f32>) -> vec4<f32> {
     l.around += bounced(there, hit.normal) * bounce_light;
     let facing = dot(hit.normal, frame.light_direction);
     if facing > 0.0 && hit.light.y > 0.05 && frame.dimension == 0 {
-        l.beam = beam_color() * (facing * select(1.0, 0.0, trace_any(there, frame.light_direction, 160.0)));
+        l.beam = land_beam() * (facing * select(1.0, 0.0, trace_any(there, frame.light_direction, 160.0)));
     }
 //#else
-    l.beam = beam_color() * (max(dot(hit.normal, frame.light_direction), 0.0) * smoothstep(0.86, 0.97, hit.light.y));
+    l.beam = land_beam() * (max(dot(hit.normal, frame.light_direction), 0.0) * smoothstep(0.86, 0.97, hit.light.y));
 //#end
     return vec4<f32>(fogged(shine(base, hit.normal, l), hit.position, hit.light.y), 1.0);
 }
