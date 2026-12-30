@@ -78,13 +78,14 @@ a wall does not show as light.
 The same grid of light probes as Super Ultra's (next section), filled another way:
 
 - **The rays walk.** Horizon keeps a grid of the blocks around the camera, 128 a side, for packs to read. A ray steps from block to block
-  through it, 44 at most. Plants, glass, rails, ladders and small lamps let it pass; slabs and stairs count as whole blocks.
+  through it, 44 at most. Plants, glass, rails, ladders and small lamps let it pass, stained glass colours it; slabs, stairs, carpets,
+  thin snow, signs and pressure plates count as whole blocks.
 - **Colours are learned.** The grid says where a block is, not what it looks like. The material stage leaves each solid pixel's colour and light
   in Horizon's surface target, and `post/learn.wgsl` takes about 32,000 pixels a frame of it into a kept table: one colour for a block's top, one for its sides.
   So biome colours, resource packs and mods come out right. A block nobody has looked at yet is taken for grey stone, or green if it is leaves.
 - **The sun** where a ray ends is one look into the shadow map, with the colour of stained glass.
 - **The sky** counts too: a ray that flies off upward brings the sky's light. It takes the place of four fifths of vanilla's sky light, which goes round
-  every corner alike. In a place vanilla's sky level calls dark no such ray counts, so a wide cave stays dark.
+  every corner alike. In a place vanilla's sky level calls dark no such ray counts, so a wide cave stays dark; before anybody has looked there, the light where the player is decides.
 - Only probes beside a block, or a little above the ground, are worked out. Bounced sunlight is made 1.7 times as strong as it is, for the look.
 
 Past about 40 blocks sideways and 25 up or down it fades into plain light: Horizon's grid moves in steps of 16 blocks and may end 48 away. The Nether

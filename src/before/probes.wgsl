@@ -34,9 +34,19 @@ override coloured_glass: bool = true;
 const SUN_GAIN: f32 = 1.7;
 const STEPS: i32 = 44; // the most blocks a ray passes through
 
-// What stops a ray: anything but air, water, listed plants, small lamps, glass and the like (the ids below 30 in pack.toml).
+// What stops a ray: anything but air, water, listed plants, small lamps, glass and the like (ids 2 to 29 and, for stained glass, from 100 in pack.toml).
 fn stops(b: GridBlock) -> bool {
-    return b.filled && b.fluid != BLOCK_FLUID_WATER && b.fluid != BLOCK_FLUID_OTHER && (b.material < 2u || b.material >= 30u);
+    return b.filled && b.fluid != BLOCK_FLUID_WATER && b.fluid != BLOCK_FLUID_OTHER && (b.material < 2u || (b.material >= 30u && b.material < 100u));
+}
+
+// What stained glass leaves of the light that passes it.
+fn tinted(m: u32) -> vec3<f32> {
+    var glass = array<vec3<f32>, 16>(
+        vec3<f32>(0.96, 1.00, 0.99), vec3<f32>(1.00, 0.32, 0.13), vec3<f32>(1.00, 0.23, 0.91), vec3<f32>(0.17, 0.69, 1.00),
+        vec3<f32>(1.00, 0.74, 0.16), vec3<f32>(0.45, 1.00, 0.13), vec3<f32>(1.00, 0.38, 0.52), vec3<f32>(0.46, 0.55, 0.59),
+        vec3<f32>(0.82, 0.82, 0.76), vec3<f32>(0.13, 0.81, 0.81), vec3<f32>(0.55, 0.17, 0.95), vec3<f32>(0.20, 0.22, 0.88),
+        vec3<f32>(0.72, 0.35, 0.19), vec3<f32>(0.43, 0.70, 0.13), vec3<f32>(0.91, 0.16, 0.15), vec3<f32>(0.43, 0.43, 0.53));
+    return glass[min(m - 100u, 15u)];
 }
 
 // The sun or the moon at a lit face, coloured by the stained glass before it.
@@ -75,6 +85,8 @@ fn met(start: vec3<f32>, way: vec3<f32>, outside: f32) -> vec4<f32> {
     var axis = 0;
     var gone = 0.0;
     var found = false;
+    var through = vec3<f32>(1.0);
+    var last = 0u;
     for (var i = 0; i < STEPS; i++) {
         axis = select(select(2, 1, next.y < next.z), select(2, 0, next.x < next.z), next.x < next.y);
         gone = next[axis];
@@ -85,16 +97,21 @@ fn met(start: vec3<f32>, way: vec3<f32>, outside: f32) -> vec4<f32> {
             found = true;
             break;
         }
+        // Panes of one colour side by side are one glass.
+        if b.material >= 100u && b.material != last {
+            through *= tinted(b.material);
+        }
+        last = b.material;
     }
     if !found {
         if way.y <= 0.0 {
             return vec4<f32>(0.0);
         }
         // Paler toward the horizon; even over all directions it makes `land_sky` on level ground.
-        return vec4<f32>(land_sky() * ((1.30 - 0.45 * way.y) * TRACED_SKY * outside), 1.0);
+        return vec4<f32>(through * land_sky() * ((1.30 - 0.45 * way.y) * TRACED_SKY * outside), 1.0);
     }
     if b.fluid == BLOCK_FLUID_LAVA {
-        return vec4<f32>(vec3<f32>(1.0, 0.36, 0.07) * 1.3, 0.0);
+        return vec4<f32>(through * vec3<f32>(1.0, 0.36, 0.07) * 1.3, 0.0);
     }
     var normal = vec3<f32>(0.0);
     normal[axis] = -f32(forward[axis]);
@@ -118,8 +135,8 @@ fn met(start: vec3<f32>, way: vec3<f32>, outside: f32) -> vec4<f32> {
     }
     var lamp = 0.0;
     let air = seen_slot(front);
-    if seen[air] == (probe_place(front) | SEEN_AIR) {
-        let level = light_curve(unpack4x8unorm(seen[air + 1u]).xy);
+    if seen[air + 3u] == probe_place(front) {
+        let level = light_curve(unpack4x8unorm(seen[air + 4u]).xy);
         lamp = level.x;
         open = level.y;
     }
@@ -136,7 +153,7 @@ fn met(start: vec3<f32>, way: vec3<f32>, outside: f32) -> vec4<f32> {
     if facing > 0.0 && beam.g > 0.0005 {
         on += beam * (SUN_GAIN * facing) * beam_at(there, normal, open);
     }
-    return vec4<f32>(clamp(colour * on, vec3<f32>(0.0), vec3<f32>(8.0)), 0.0);
+    return vec4<f32>(clamp(through * colour * on, vec3<f32>(0.0), vec3<f32>(8.0)), 0.0);
 }
 
 // Whether a surface or somebody near one could ask this cell: a block touches it, or lies a little below.
@@ -174,7 +191,7 @@ fn compute(input: ComputeInput) {
 //#if super
     let shut = b.filled && b.fluid == BLOCK_FLUID_NONE && (b.material == 0u || b.material >= 30u);
 //#else
-    let shut = b.filled && b.material != 1u && (stops(b) || b.fluid == BLOCK_FLUID_LAVA) || !wanted(own);
+    let shut = (b.filled && b.material != 1u && (stops(b) || b.fluid == BLOCK_FLUID_LAVA)) || !wanted(own);
 //#end
     if shut {
         if probes[slot] == PROBE_NONE && probes[slot + 6u] == place {
@@ -205,10 +222,18 @@ fn compute(input: ComputeInput) {
     var lost = 0u;
 //#if super
 //#else
-    let here = seen_slot(w);
+    // As seen in this cell or in one beside it; where nobody has looked yet, as where the player is.
     var outside = smoothstep(0.0, 0.3, frame.eye_light_smooth.y);
-    if seen[here] == (place | SEEN_AIR) {
-        outside = smoothstep(0.0, 0.2, unpack4x8unorm(seen[here + 1u]).y);
+    for (var i = 0; i < 7; i++) {
+        var q = w;
+        if i > 0 {
+            q[(i - 1) / 2] += 1 - 2 * ((i - 1) & 1);
+        }
+        let here = seen_slot(q);
+        if seen[here + 3u] == probe_place(q) {
+            outside = smoothstep(0.0, 0.2, unpack4x8unorm(seen[here + 4u]).y);
+            break;
+        }
     }
 //#end
     // Neighbours are at different turns, so what one turn sees more of evens out between them.

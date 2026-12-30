@@ -44,7 +44,7 @@ fn compute(input: ComputeInput) {
     if any(before != inside) {
         let light = u32(s.smoothness) - 1u;
         let air = seen_slot(before);
-        seen[air] = probe_place(before) | SEEN_AIR;
-        seen[air + 1u] = light;
+        seen[air + 3u] = probe_place(before);
+        seen[air + 4u] = light;
     }
 }

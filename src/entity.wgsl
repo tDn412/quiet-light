@@ -2,6 +2,10 @@
 fn entity(input: EntityInput) -> Surface {
 //#if ultra rt
     let spot = floor(input.screen * frame.resolution) + vec2<f32>(5.588238 * f32(frame.frame_index & 31u));
+//#if super
+//#else
+    by_face = false;
+//#end
     grain = fract(52.9829189 * fract(dot(spot, vec2<f32>(0.06711056, 0.00583715))));
 //#end
     let base = input.albedo.rgb * input.tint.rgb * input.shade;

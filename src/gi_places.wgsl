@@ -2,7 +2,9 @@
 //
 // A probe belongs to a place in the world (its coordinates modulo the grid's size) and is 20 numbers: the light that
 // arrives on each of six faces (+x -x +y -y +z -z), three 9-bit mantissas and an exponent; the place it was made for;
-// how often it was worked out (from bit 8 on, how many of its rays met the open sky); then six sums of the round under way and the six of the last whole round (before/probes.wgsl). It holds bounced light alone: the sky's, the sun's and the lamps' own come from lighting.wgsl.
+// how often it was worked out (from bit 8 on, how many rays met the open sky in the round under way, and from bit 16 on in
+// the last whole one); then six sums of the round under way and the six of the last whole round (before/probes.wgsl). It
+// holds bounced light, in Ultra and RT also TRACED_SKY of the sky's; the rest comes from lighting.wgsl.
 const PROBE_NONE: u32 = 0xffffffffu; // inside a block: no light to tell of
 
 fn probe_slot(w: vec3<i32>) -> u32 {
@@ -29,14 +31,13 @@ fn spread_out(v: u32) -> vec3<f32> {
 //#if super
 //#else
 // What the blocks around look like, learned from the finished picture (post/learn.wgsl), since the grid of blocks holds no
-// colours. Three numbers a block: the place it is of, with SEEN_AIR where that is the open cell before a face; then the
-// colours of the block's top and of its sides, or the lamp and sky light of the open cell.
-const SEEN_AIR: u32 = 0x80000000u;
+// colours. Five numbers a cell: the place it is of, and the colours of the block's top and of its sides; then the place
+// again, and the lamp and sky light in the cell where it is the open one before a face.
 // How much of the sky's light the rays find instead of vanilla's level, which goes round every corner.
 const TRACED_SKY: f32 = 0.80;
 
 fn seen_slot(w: vec3<i32>) -> u32 {
-    return (u32(w.x & 127) + u32(w.y & 63) * 128u + u32(w.z & 127) * 8192u) * 3u;
+    return (u32(w.x & 127) + u32(w.y & 63) * 128u + u32(w.z & 127) * 8192u) * 5u;
 }
 // Nine bits a channel, and how many looks it is the mean of.
 fn seen_colour(v: u32) -> vec3<f32> {

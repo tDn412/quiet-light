@@ -20,19 +20,28 @@ fn bounced(position: vec3<f32>, normal: vec3<f32>) -> vec4<f32> {
     let share = normal * normal;
     var sum = vec3<f32>(0.0);
     var total = 0.0;
+//#if super
+    for (var i = 0; i < 8; i++) {
+//#else
     for (var i = 0; i < 16; i++) {
+//#end
         let o = vec3<i32>(i & 1, (i >> 1u) & 1, (i >> 2u) & 1);
         let part = select(vec3<f32>(1.0) - f, f, o == vec3<i32>(1));
+//#if super
+        // Never quite nothing: in the middle of a floor tile a fence stands on, the cells beside it still count.
+        let much = max(part.x * part.y * part.z, 0.0005);
+//#else
         // In the middle of a floor tile a fence stands on, no cell with a share has light: then those beside it count.
         var much = part.x * part.y * part.z;
         if i >= 8 {
-            if total > 0.0 {
+            if i == 8 && total > 0.0 {
                 break;
             }
             much = 0.0005;
         } else if much < 0.002 {
             continue;
         }
+//#end
         let at = probe_slot(w + o);
         if probes[at] == PROBE_NONE || probes[at + 6u] != probe_place(w + o) {
             continue;

@@ -19,6 +19,12 @@ var<private> sun_seen: f32 = -1.0; // what a ray to the sun found, or -1 where n
 override bounce_light: f32 = 1.0;
 //#end
 //#if super
+//#else
+//#if ultra rt
+var<private> by_face: bool = true; // whether `shine` will shade this light by vanilla's rule; mobs have a shade of their own
+//#end
+//#end
+//#if super
 var<private> lamps_seen: vec4<f32> = vec4<f32>(0.0); // lamplight found by rays (rays.wgsl), and how far to trust it
 //#end
 
@@ -262,13 +268,14 @@ fn light_at(position: vec3<f32>, normal: vec3<f32>, facing: f32, light: vec2<f32
 //#end
         back = bounced(position, normal);
     }
-    var near = back.a * min(bounce_light, 1.0);
 //#if super
-    near *= f32(frame.has_ray_tracing);
+    let far = abs(position);
+    let near = (1.0 - smoothstep(48.0, 61.0, max(far.x, far.z))) * (1.0 - smoothstep(22.0, 29.0, far.y)) * f32(frame.has_ray_tracing) * min(bounce_light, 1.0);
     back *= bounce_light;
 //#else
+    let near = back.a * min(bounce_light, 1.0);
     // It knows which way it comes from: `shine` need not shade it once more by the face.
-    back *= bounce_light / mix(face_shade(normal), 1.0, 0.42);
+    back *= bounce_light / select(1.0, mix(face_shade(normal), 1.0, 0.42), by_face);
 //#end
 //#end
     if frame.dimension != 0 {

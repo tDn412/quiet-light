@@ -61,13 +61,13 @@ def check(name, ok, note=''):
 
 class World:
     """`blocks(x, y, z)` tells which world cells are filled, by whole arrays; `colours` {(x, y, z): linear rgb} are learned."""
-    def __init__(self, blocks, colours={}):
-        self.blocks, self.frame = blocks, 0
+    def __init__(self, blocks, colours={}, ids=lambda x, y, z: 0):
+        self.blocks, self.ids, self.frame = blocks, ids, 0
         self.probes = dev.create_buffer(size=83886080, usage=U.STORAGE | U.COPY_SRC)
         self.lamps = dev.create_buffer(size=2097152, usage=U.STORAGE)
-        s = np.zeros(3 << 20, 'u4')
+        s = np.zeros(5 << 20, 'u4')
         for (x, y, z), c in colours.items():
-            at = ((x & 127) + (y & 63) * 128 + (z & 127) * 8192) * 3
+            at = ((x & 127) + (y & 63) * 128 + (z & 127) * 8192) * 5
             v = np.round(np.sqrt(c) * 511).astype(int)
             s[at] = place(x, y, z); s[at + 1] = s[at + 2] = v[0] | v[1] << 9 | v[2] << 18 | 31 << 27
         self.seen = dev.create_buffer_with_data(data=s.tobytes(), usage=U.STORAGE)
@@ -75,7 +75,7 @@ class World:
     def walk(self, camera, rounds, daylight=1.0, sun=(0.3, 0.9, 0.316)):
         corner = (np.array(camera) - 64) // 16 * 16
         x, y, z = (np.arange(128) + corner[i] for i in range(3))
-        grid = np.where(self.blocks(x[None, None, :], y[None, :, None], z[:, None, None]) & np.ones((128,) * 3, bool), FILLED, 0).astype('u4')
+        grid = np.where(self.blocks(x[None, None, :], y[None, :, None], z[:, None, None]) & np.ones((128,) * 3, bool), FILLED | self.ids(x[None, None, :], y[None, :, None], z[:, None, None]), 0).astype('u4')
         tex = dev.create_texture(size=(128,) * 3, dimension='3d', format='r32uint', usage=T.TEXTURE_BINDING | T.COPY_DST)
         dev.queue.write_texture(dict(texture=tex), grid.tobytes(), dict(bytes_per_row=512, rows_per_image=128), (128,) * 3)
         sun = np.array(sun) / np.linalg.norm(sun); e = dev.create_command_encoder()
@@ -127,6 +127,12 @@ check('a red wall reddens the light that comes from it', red_side[0] / red_side[
 dark = World(lit, red).walk((1000, 66, -1000), 3, sun=(0.99, 0.02, 0.1))
 v, w = room.at(1004, 66, -1000)[1], dark.at(1004, 66, -1000)[1]
 check('the sun through the roof lights the walls it does not reach', v[0] > 1.5 * w[0], f'{v.round(3)}, {w.round(3)} by a sun that stays outside')
+
+roofed = lambda x, y, z: lit(x, y, z) | (y == 70)
+glass = lambda x, y, z: np.where((y == 70) & (abs(x - 1000) < 3) & (abs(z + 1000) < 3), 114, 0)
+u = World(roofed, ids=glass).walk((1000, 66, -1000), 2, sun=(0.99, 0.02, 0.1)).at(1000, 64, -1000)[2]
+v = World(lit).walk((1000, 66, -1000), 2, sun=(0.99, 0.02, 0.1)).at(1000, 64, -1000)[2]
+check('a roof of red glass lets red light in', .5 * v[0] < u[0] <= 1.01 * v[0] and u[2] < .5 * v[2], f'{u.round(3)}, open {v.round(3)}')
 
 # Walk 40 blocks off and see the same light as one who was there from the start.
 steps = lambda x, y, z: y < 64 + (x // 9 % 3) + (z // 7 % 2)
