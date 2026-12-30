@@ -78,7 +78,7 @@ fn bumps(input: MaterialInput) -> vec4<f32> {
     let own = pow(luma(input.albedo.rgb), 0.4545);
     let x = pow(luma(block_texture_level(vec2<f32>(beside.x, here.y), 0.0).rgb), 0.4545);
     let y = pow(luma(block_texture_level(vec2<f32>(here.x, beside.y), 0.0).rgb), 0.4545);
-    let lean = clamp((vec2<f32>(x, y) - vec2<f32>(own)) * to * 2.6, vec2<f32>(-0.7), vec2<f32>(0.7)) * much;
+    let lean = clamp((vec2<f32>(x, y) - vec2<f32>(own)) * to * 2.2, vec2<f32>(-0.7), vec2<f32>(0.7)) * much;
     let across = input.tangent.xyz;
     let down = cross(input.normal, across) * input.tangent.w;
     return vec4<f32>(normalize(input.normal - across * lean.x - down * lean.y), much);

@@ -222,7 +222,7 @@ fn through_glass(position: vec3<f32>, normal: vec3<f32>) -> vec3<f32> {
         return vec3<f32>(1.0);
     }
     let hue = c.rgb / max(max(c.r, max(c.g, c.b)), 0.02);
-    return mix(vec3<f32>(1.0), hue * hue, sat1(c.a * 2.0));
+    return mix(vec3<f32>(1.0), pow(hue, vec3<f32>(1.35)), sat1(c.a * 2.0));
 }
 //#end
 

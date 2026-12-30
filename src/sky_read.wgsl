@@ -41,17 +41,18 @@ fn high_clouds(d: vec3<f32>) -> vec4<f32> {
     }
     let eye = cloud_camera();
     // In tiles; whole numbers, so that nothing jumps where the clouds' place starts over.
-    let p = (eye.xz + d.xz * ((1500.0 - min(eye.y, 1000.0)) / d.y)) / CLOUD_TILE;
+    let p = (eye.xz + d.xz * ((2600.0 - min(eye.y, 1000.0)) / d.y)) / CLOUD_TILE;
     let where_ = textureSampleLevel(land, land_sampler, p + vec2<f32>(0.37, 0.11), 0.0).g;
-    let much = smoothstep(0.42, 0.80, where_);
+    let much = smoothstep(0.46, 0.92, where_);
     if much <= 0.0 {
         return vec4<f32>(0.0);
     }
     let bend = vec2<f32>(where_ * 0.35, 0.0);
-    let streak = textureSampleLevel(land, land_sampler, vec2<f32>(p.x + 2.0 * p.y, 5.0 * p.y - 3.0 * p.x) + bend, 0.0).g;
-    let fine = textureSampleLevel(land, land_sampler, vec2<f32>(3.0 * p.x + 5.0 * p.y, 17.0 * p.y - 9.0 * p.x) + bend * 3.0, 0.0).g;
+    let streak = textureSampleLevel(land, land_sampler, vec2<f32>(p.x + p.y, 3.0 * p.y - 2.0 * p.x) + bend, 0.0).g;
+    let fine = textureSampleLevel(land, land_sampler, vec2<f32>(2.0 * p.x + 3.0 * p.y, 9.0 * p.y - 5.0 * p.x) + bend * 3.0, 0.0).g;
     let a = much * smoothstep(0.38, 0.95, streak * 0.68 + fine * 0.42) * smoothstep(0.05, 0.30, d.y) * (1.0 - frame.rain);
-    return vec4<f32>(textureLoad(skymap, vec2<i32>(8, 258), 0).rgb, a * 0.62);
+    let lit = textureLoad(skymap, vec2<i32>(8, 258), 0);
+    return vec4<f32>(lit.rgb, a * lit.a);
 }
 
 // The clouds in direction `d`: rgb their light, a how much of what lies behind they hide.
