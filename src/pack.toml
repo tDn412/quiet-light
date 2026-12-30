@@ -558,10 +558,10 @@ items = ["page:light", "page:sky", "page:water", "page:effects", "page:colour"]
 id = "light"
 name = "Light and shadows"
 #if lite
-items = ["shadows", "mob_shadows", "shadow_depth", "shadow_resolution", "shadow_distance", "lamp_light", "light_colour", "wind", "wet_ground"]
+items = ["shadows", "mob_shadows", "shadow_depth", "shadow_resolution", "shadow_distance", "lamp_light", "light_colour", "other_worlds", "wind", "wet_ground"]
 #end
 #if standard ultra rt
-items = ["shadows", "mob_shadows", "shadow_depth", "shadow_softness", "shadow_resolution", "shadow_distance", "cloud_shadows", "relief", "coloured_glass", "lamp_light", "light_colour", "wind", "wet_ground"]
+items = ["shadows", "mob_shadows", "shadow_depth", "shadow_softness", "shadow_resolution", "shadow_distance", "cloud_shadows", "relief", "coloured_glass", "lamp_light", "light_colour", "other_worlds", "wind", "wet_ground"]
 #end
 
 [[pages]]
