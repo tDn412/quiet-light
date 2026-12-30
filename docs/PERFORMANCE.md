@@ -35,6 +35,18 @@ under half a millisecond as none.
 - Of Super Ultra's 118 ms, bounced light takes 49 and blocks with their lamps and mirrors 41. At 0 the **Bounced light** option skips the
   first altogether, and **Shiny blocks** the mirrors on blocks.
 
+**1.1.0 against 1.0.0.** Same laptop, 2880x1666, render distance 10 to 12, a village by the water and a savanna, each measured in turn:
+
+| Pack | 1.0.0 | 1.1.0 |
+| --- | --- | --- |
+| Lite, village | 11.7 ms | 12.4 ms |
+| Quiet Light, village | 17.3 ms | 21.9 ms |
+| Quiet Light, savanna | 14.2 ms | 17.1 ms |
+| Ultra, village | 33.8 ms | 37.7 ms |
+
+RT and Super Ultra were looked at but not measured again. Left out one at a time in the village, in an earlier build, relief took about 1.3 ms and light
+through stained glass 0.4. To get most of the time back: **Relief → 0**, **Shadow distance → 64**, **Contact darkness → 0**.
+
 **No hitch at the 16-block steps.** Flying 40 blocks in 8 seconds across them, no edition had a frame longer than 1.6 times
 the median: at a 40 fps cap the longest was 25.5 ms for Lite and 26.6 ms for Quiet Light; Ultra and RT, capped at 25,
 ran at an even 50 ms a frame.

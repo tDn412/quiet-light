@@ -7,7 +7,7 @@ One source tree, `src/`, makes five packs. `tools/build.py` keeps the lines mean
 
 | Step | File | Editions |
 | --- | --- | --- |
-| Sky colours, and the light of sun, moon and sky | `before/sky.wgsl` | all |
+| Sky colours, rainbow, northern lights, and the light of sun, moon and sky | `before/sky.wgsl`, `before/shows.wgsl` | all |
 | A sixteenth of the clouds | `before/clouds.wgsl`, `cloud_shape.wgsl` | all |
 | Lamp colours, one step outward | `before/lamps.wgsl` | Ultra, RT, Super Ultra |
 | Bounced light, an eighth of it | `before/probes.wgsl`, `gi.wgsl` | Super Ultra |
@@ -17,9 +17,9 @@ One source tree, `src/`, makes five packs. `tools/build.py` keeps the lines mean
 | Blocks and water | `material.wgsl`, `lighting.wgsl`, `water.wgsl`, in RT and Super Ultra `rays.wgsl` | all |
 | Mobs, items, particles | `entity.wgsl`, `lighting.wgsl` | all |
 | Rain and snow | `weather.wgsl` | all |
-| Contact darkness | `post/contact.wgsl` | Ultra, RT, Super Ultra |
+| Contact darkness | `post/contact.wgsl` | all but Lite |
 | Light shafts | `post/shafts.wgsl` | all but Lite |
-| Both laid over the picture, then gathered over frames | `post/compose.wgsl`, `post/gather.wgsl` | Ultra, RT, Super Ultra |
+| Both laid over the picture (Quiet Light: in the last pass), then gathered over frames | `post/compose.wgsl`, `post/gather.wgsl` | Ultra, RT, Super Ultra |
 | Glow | `post/glow_*.wgsl`, and `post/wide_*.wgsl` | all but Lite; wide in Ultra, RT, Super Ultra |
 | Edges or sharpening, glow | `post/finish.wgsl`, `post/smooth_edges.wgsl` | all but Lite |
 | Tone curve and colour | `tonemap.wgsl`, `look.wgsl` | all |
@@ -36,6 +36,9 @@ The clouds are drawn by walking through a layer 130 blocks thick, with a few ste
 frames. The buffer holds two: one is shown while the other is made. It stores how thick, how sunlit and how far a cloud
 is, not its colour, so a jump in time recolours it at once. The reader corrects for how far camera and wind have moved.
 
+The rainbow and the northern lights are added to that same picture, so they cost next to nothing and show in water. One texel of its last
+row remembers how lately it rained. The thin high clouds are drawn with the sky itself; water shows only their glow.
+
 ## Light
 
 In the Overworld the pack makes the light anew:
@@ -50,8 +53,15 @@ result would be brighter than white: those are faces vanilla never shaded, such 
 
 The Nether and the End keep vanilla's light, a little brighter and with warm lamps, and vanilla's fog.
 
-**Shadows.** Lite asks the shadow map once, Quiet Light four times near the camera. Ultra first looks for what casts the shadow, then widens
-the edge with the distance to it. RT sends one ray toward a random spot on the sun's disc.
+**Shadows.** Lite asks the shadow map once. The others first look for what casts the shadow, then widen the edge with the distance to it:
+Quiet Light within 44 blocks and with the same points at every pixel, Ultra with points that change and are gathered over frames. RT sends one ray toward a random spot on the sun's disc.
+
+**Shadow depth** gives the land a stronger sun and a weaker sky than the air has, by day and out of rain. The sky itself keeps its colours.
+
+**Relief** compares a texel's brightness with its nearest neighbour across and down, and leans the surface between them. Two texture reads
+a pixel, within 18 blocks.
+
+**Stained glass.** Horizon draws see-through blocks into a second shadow map with their colours. A lit point asks it once.
 
 **Lamp colours** from Ultra up live in a grid of 64 blocks a side. Each frame a cell takes the strongest colour of its six neighbours, a
 little weaker, so colour spreads one block a frame. Only the hue is used; brightness stays vanilla's (Super Ultra: see below), so a colour that leaks through

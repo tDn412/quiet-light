@@ -15,11 +15,12 @@ clear turquoise water. One look in five editions, from old laptops to the newest
 | | Lite | Quiet Light | Ultra | RT | Super Ultra |
 | --- | --- | --- | --- | --- | --- |
 | Meant for | old and integrated graphics | a good laptop | a strong graphics card | a card with ray tracing | GeForce RTX 40 series and up |
-| Sky, clouds, stars, colours, wind, rain | yes | yes | yes, finer clouds | as Ultra | the finest clouds |
-| Sun and moon shadows | sharp | soft | softer the farther they fall | traced | traced |
+| Sky, clouds, stars, rainbow, northern lights, wind, rain, mist | yes | yes | yes, finer clouds | as Ultra | the finest clouds |
+| Sun and moon shadows | sharp | softer the farther they fall | the same, finer | traced | traced |
 | Water | waves, sky and sun in it | + clear depth, the land mirrored | + mirrors what is on screen | + traced mirror | traced mirror, lit by its own sun ray |
-| Light shafts and glow | | yes | wider, with morning mist | as Ultra | as Ultra, finer shafts |
-| Contact darkness | | | yes | traced | traced |
+| Relief on blocks, light through stained glass | | yes | yes | yes | yes |
+| Light shafts and glow | | yes | wider, thicker in mist | as Ultra | as Ultra, finer shafts |
+| Contact darkness | | yes | yes, finer | traced | traced |
 | Coloured lamps | in your hand | in your hand | everywhere | everywhere | everywhere, and they cast shadows |
 | Light that bounces off walls and ground | | | | | yes, in their colour |
 | Mirrors in glass, ice, metal, polished stone, puddles | | | | | yes |
@@ -35,6 +36,9 @@ on a laptop, where it looks right but is far too slow to play.
 2. In Horizon, open **Options → Video Settings → Shaders → Open Pack Folder** and put the file there.
 3. In **Shader Packs…**, pick it, then tune it on its options page.
 4. For RT and Super Ultra, restart the game after picking it: Horizon turns ray tracing on only at the start.
+
+**Light from a torch in your hand** needs Horizon's own **Dynamic Lights**, which is off at first. With it on, every edition lights
+the ground around you in the colour of what you hold.
 
 ## Documentation
 

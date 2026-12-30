@@ -8,8 +8,8 @@ ngọc. Có năm bản, cùng một phong cách hình ảnh, từ máy yếu đ�
 | Bản | Dành cho | Khác nhau ở đâu |
 | --- | --- | --- |
 | **Quiet Light Lite** | máy yếu, card tích hợp đời cũ | đủ trời, mây, bóng nắng, nước có sóng; không có tia nắng và quầng sáng |
-| **Quiet Light** | laptop khá | thêm bóng mềm, nước trong thấy đáy, phản chiếu cảnh vật, tia nắng, quầng sáng |
-| **Quiet Light Ultra** | card rời mạnh | thêm bóng càng xa càng mềm, sương sớm, góc khuất tối tự nhiên, mỗi loại đèn một màu |
+| **Quiet Light** | laptop khá | thêm bóng càng xa càng mềm, góc khuất tối tự nhiên, mặt khối gồ ghề, nắng qua kính màu, nước trong thấy đáy, phản chiếu cảnh vật, tia nắng, quầng sáng |
+| **Quiet Light Ultra** | card rời mạnh | thêm bóng mịn hơn, tia nắng dày trong sương, mỗi loại đèn một màu |
 | **Quiet Light RT** | card có ray tracing | như Ultra, nhưng bóng nắng, phản chiếu và góc khuất được dò bằng tia |
 | **Quiet Light Super Ultra** | RTX 40 series trở lên | như RT, thêm ánh sáng dội từ tường và đất mang theo màu của chúng, đèn đuốc có bóng đổ, và kính, băng, kim loại, đá bóng, vũng nước soi được cảnh vật |
 
@@ -38,7 +38,7 @@ Thử lần lượt, mỗi lần một mục:
 1. Giảm tỉ lệ độ phân giải của Horizon xuống 75%.
 2. Đổi xuống bản thấp hơn một bậc.
 3. **Water reflections** → tắt.
-4. **Shadow distance** và **Shadow resolution** → giảm một nấc.
+4. **Relief** → 0, rồi **Shadow distance** và **Shadow resolution** → giảm một nấc.
 5. **Light shafts**, **Glow**, **Contact darkness** → 0.
 6. **Shadows** → tắt. Hình khác đi nhiều nhất.
 
@@ -54,10 +54,13 @@ Bản nào không có một tính năng thì không hiện mục đó.
 | --- | --- | --- |
 | Shadows | bật | bóng từ mặt trời và mặt trăng |
 | Mob shadows | bật | sinh vật và người chơi cũng có bóng |
+| Shadow depth | 1.0 | bóng đậm cỡ nào; 0 là bóng nhạt như bản 1.0 |
 | Shadow softness | 1.0 | độ nhòe của viền bóng |
-| Shadow resolution | 1024 (Ultra, RT: 2048; Super Ultra: 4096) | cao hơn thì bóng nét hơn nhưng chậm hơn |
-| Shadow distance | Lite 48, bản thường 64, Ultra và RT 128, Super Ultra 192 | bóng hiện xa bao nhiêu block |
+| Shadow resolution | Lite 1024, bản thường 1536 (Ultra, RT: 2048; Super Ultra: 4096) | cao hơn thì bóng nét hơn nhưng chậm hơn |
+| Shadow distance | Lite 48, bản thường 96, Ultra và RT 128, Super Ultra 192 | bóng hiện xa bao nhiêu block |
 | Cloud shadows | bật | mây che nắng trên mặt đất |
+| Relief | 1.0 | mặt khối ở gần gồ ghề theo hoa văn và bóng nắng; 0 là phẳng, nhẹ máy hơn (trừ Lite) |
+| Light through stained glass | bật | nắng qua kính màu mang màu của kính (trừ Lite) |
 | Lamp light | 1.0 | đuốc và đèn sáng cỡ nào |
 | Coloured light | 0.8 | mức màu riêng của đèn; 0 là mọi đèn đều ấm như nhau |
 | Wind | 1.0 | lá và cây cỏ đung đưa; 0 là đứng yên |
@@ -70,10 +73,13 @@ Bản nào không có một tính năng thì không hiện mục đó.
 | Clouds | Quiet Light | mây mềm của gói, mây gốc của Minecraft, hoặc không mây |
 | Cloud cover | 0.45 | trời nhiều hay ít mây |
 | Stars | 1.0 | độ sáng của sao |
+| Northern lights | 1.0 | cực quang: đêm ở vùng lạnh, và khắp nơi vào đêm không trăng; 0 là tắt |
+| Rainbow | bật | cầu vồng phía đối diện mặt trời sau mưa |
 | Sun size | 1.0 | mặt trời to hay nhỏ |
 | Sunset colour | 1.0 | màu hoàng hôn đậm hay nhạt |
 | Deep sky | 1.0 | độ xanh sâu trên đỉnh đầu |
 | Haze | 1.0 | cảnh xa mờ vào màu trời nhanh hay chậm |
+| Mist | 1.0 | sương trên đất thấp lúc sáng sớm, chiều tối và sau mưa |
 
 ### Nước (Water)
 
@@ -90,9 +96,8 @@ Bản nào không có một tính năng thì không hiện mục đó.
 | Bounced light | 1.0 | ánh sáng dội từ tường, đất và mái nhà mạnh cỡ nào; 0 là tắt, nhẹ máy hơn nhiều (Super Ultra) |
 | Shiny blocks | 1.0 | kính, băng, kim loại và đá bóng soi cảnh vật rõ cỡ nào; 0 là tắt, nhẹ máy hơn (Super Ultra) |
 | Light shafts | 0.5 | tia nắng xuyên qua cây và cửa sổ |
-| Mist | 1.0 | sương sớm và chiều trên đất thấp; mất theo khi Light shafts bằng 0 (từ Ultra trở lên) |
 | Glow | 0.4 | quầng sáng quanh đèn, dung nham |
-| Contact darkness | 0.8 | tối nhẹ ở góc và chân vật (từ Ultra trở lên) |
+| Contact darkness | 0.8 | tối nhẹ ở góc và chân vật (trừ Lite) |
 | Sharpness | 0.4 | độ nét của hình (từ Ultra trở lên) |
 | Smooth edges | bật | làm mịn răng cưa ở viền (bản thường) |
 
@@ -116,6 +121,8 @@ thường, nước ở độ cao khác cũng vậy. Từ Ultra trở lên phản
 
 **Vì sao đèn đặt trong nhà ở bản thường toàn màu vàng ấm?** Đọc màu của đèn đặt trong thế giới tốn sức máy, nên chỉ từ Ultra trở lên mới làm
 việc này. Đèn cầm trên tay có màu riêng ở mọi bản.
+
+**Vì sao cầm đuốc mà xung quanh vẫn tối?** Bật **Dynamic Lights** trong cài đặt của Horizon. Mục này mặc định đang tắt.
 
 **Vì sao ở Super Ultra vừa đặt hay phá block thì ánh sáng đổi từ từ?** Ánh sáng dội được tính dần qua nhiều khung hình, mất vài
 giây để ổn định, máy chậm thì lâu hơn.

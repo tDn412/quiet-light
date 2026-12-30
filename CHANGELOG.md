@@ -2,6 +2,20 @@
 
 Released: 0.1.0 and 1.0.0. The versions between them were steps on the way.
 
+## 1.1.0 (not released yet)
+
+- **Shadows with weight.** Shade is deeper beside sunlit ground (new option: Shadow depth). In Quiet Light shadows reach 96 blocks
+  instead of 64, are sharp at the foot of what casts them and softer farther off, and corners have contact darkness too.
+- **Relief on blocks near you**: small bumps made from their own textures, and the sun's sheen on them (not in Lite).
+- **Skies**: thin high clouds that glow last after sunset, purple light over the setting sun, a rainbow after rain, northern
+  lights over cold lands and on nights without a moon, and falling stars.
+- **Sunlight takes the colour of stained glass** it comes through (not in Lite).
+- Mist lies on low ground in the morning, in the evening and after rain, in every edition.
+- By a low sun, walls that face it are gold and walls that face away are violet.
+- Stronger wind in leaves, grass and flowers. Leaves and grass glow against the sun. A sunflower's head moves with its stem.
+- Lamps are brighter. Bushy leaves from resource packs sway and are lit as leaves.
+- Costs more: see [Performance](docs/PERFORMANCE.md).
+
 ## 1.0.0 (2026-12-30)
 
 - **Five editions of one look**: Quiet Light Lite, Quiet Light, Quiet Light Ultra, Quiet Light RT and Quiet Light Super Ultra.
