@@ -1,8 +1,8 @@
 # Changelog
 
-Only 0.1.0 has been released. The later versions are development steps on the way to the next release.
+Released: 0.1.0 and 1.0.0. The versions between them were steps on the way.
 
-## 1.0.0 (not released)
+## 1.0.0 (2026-12-30)
 
 - **Five editions of one look**: Quiet Light Lite, Quiet Light, Quiet Light Ultra, Quiet Light RT and Quiet Light Super Ultra.
 - **New sky**: a real atmosphere's colours, soft drifting clouds that shade the land, a round sun, a moon with phases, stars.

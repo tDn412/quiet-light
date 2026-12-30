@@ -81,6 +81,7 @@ there is no `linear_sampler`: sample with a texture's own. Do not read component
 3. Run the three checks above.
 4. Look at all five in the game.
 5. Take new pictures for `images/` if the look has changed.
+6. Commit, build once more (the README goes into every pack), and attach the five files from `dist/` to a GitHub release.
 
 ## Not tested yet
 

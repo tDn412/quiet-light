@@ -26,11 +26,10 @@ máy bạn thấy chậm thì đổi xuống **RT**.
 
 ## Cài đặt
 
-Bản 1.0.0 chưa phát hành, nên cần tự đóng gói: chạy `python tools/build.py`. Năm file `.hshader` nằm trong thư mục `dist`.
-
-1. Trong Horizon, mở **Options → Video Settings → Shaders → Open Pack Folder**.
-2. Chép file `.hshader` vào thư mục vừa mở.
-3. Vào **Shader Packs…**, chọn bản muốn dùng.
+1. Tải file `.hshader` của bản bạn chọn ở [trang phát hành](https://github.com/tDn412/quiet-light/releases/latest).
+2. Trong Horizon, mở **Options → Video Settings → Shaders → Open Pack Folder**.
+3. Chép file `.hshader` vào thư mục vừa mở.
+4. Vào **Shader Packs…**, chọn bản muốn dùng.
 
 ## Nếu máy chạy chậm
 

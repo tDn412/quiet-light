@@ -31,11 +31,10 @@ on a laptop, where it looks right but is far too slow to play.
 
 ## Install
 
-1.0.0 is not released yet: build it with `python tools/build.py`, which writes the five packs to `dist/`.
-
-1. In Horizon, open **Options → Video Settings → Shaders → Open Pack Folder** and put a `.hshader` there.
-2. In **Shader Packs…**, pick it, then tune it on its options page.
-3. For RT and Super Ultra, restart the game after picking it: Horizon turns ray tracing on only at the start.
+1. Download your edition's `.hshader` from the [latest release](https://github.com/tDn412/quiet-light/releases/latest).
+2. In Horizon, open **Options → Video Settings → Shaders → Open Pack Folder** and put the file there.
+3. In **Shader Packs…**, pick it, then tune it on its options page.
+4. For RT and Super Ultra, restart the game after picking it: Horizon turns ray tracing on only at the start.
 
 ## Documentation
 
