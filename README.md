@@ -24,12 +24,12 @@ clear turquoise water. One look in five editions, from old laptops to the newest
 | Light shafts and glow | | yes | wider, thicker in mist | as Ultra | as Ultra, finer shafts |
 | Contact darkness | | yes | yes, finer | traced | traced |
 | Coloured lamps | in your hand | in your hand | everywhere | everywhere | everywhere, and they cast shadows |
-| Light that bounces off walls and ground | | | | | yes, in their colour |
+| Light that bounces off walls and ground | | | yes, in their colour | as Ultra | traced, and lamps and the Nether too |
 | Mirrors in glass, ice, metal, polished stone, puddles | | | | | yes |
 | Smooth edges | turn on the game's TAA or FXAA | built in | built in, over several frames | as Ultra | as Ultra |
 
 Not sure? Take **Quiet Light**, and go down to **Lite** if it runs slowly. On a card without
-ray tracing, RT looks like Ultra, and Super Ultra nearly so. **Super Ultra has not been run on an RTX 40 card yet**: it was made and checked
+ray tracing, RT looks like Ultra, and Super Ultra nearly so, without the bounced light. **Super Ultra has not been run on an RTX 40 card yet**: it was made and checked
 on a laptop, where it looks right but is far too slow to play.
 
 ## Install

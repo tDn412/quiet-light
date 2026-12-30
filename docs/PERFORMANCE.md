@@ -47,7 +47,20 @@ under half a millisecond as none.
 The new look of the Nether and the End costs nothing that shows: Quiet Light took 18.2 ms before it and 18.0 with it in the Nether, 11.2 and
 10.5 in the End.
 
-RT and Super Ultra were looked at but not measured again. Left out one at a time in the village, in an earlier build, relief took about 1.3 ms and light
+**Bounced light in Ultra.** Same laptop, 1920x1080, render distance 10. Runs differ by up to 4 ms, so these are rough:
+
+| Place | without | with |
+| --- | --- | --- |
+| a village by the water | 32.3 and 39.3 ms | 37.1 and 37.1 ms |
+| a savanna | 24.7 and 21.0 ms | 25.8 and 25.1 ms |
+| a house, close up | 23.4 and 22.8 ms | 27.3 and 27.2 ms |
+| a room with a hole in its roof | 20.9 and 20.1 ms | 22.6 and 24.0 ms |
+
+The rays themselves take 0.9 to 2.6 ms of it; the rest is reading the probes at every pixel and noting its colour. **Bounced light → 0** skips the passes.
+
+RT with this light has not been run in the game yet.
+
+Before this light came, RT and Super Ultra were looked at but not measured again. Left out one at a time in the village, in an earlier build, relief took about 1.3 ms and light
 through stained glass 0.4. To get most of the time back: **Relief → 0**, **Shadow distance → 64**, **Contact darkness → 0**.
 
 **No hitch at the 16-block steps.** Flying 40 blocks in 8 seconds across them, no edition had a frame longer than 1.6 times

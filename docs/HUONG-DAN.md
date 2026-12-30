@@ -9,9 +9,9 @@ ngọc. Có năm bản, cùng một phong cách hình ảnh, từ máy yếu đ�
 | --- | --- | --- |
 | **Quiet Light Lite** | máy yếu, card tích hợp đời cũ | đủ trời, mây, bóng nắng, nước có sóng; không có tia nắng và quầng sáng |
 | **Quiet Light** | laptop khá | thêm bóng càng xa càng mềm, góc khuất tối tự nhiên, mặt khối gồ ghề, nắng qua kính màu, nước trong thấy đáy, phản chiếu cảnh vật, tia nắng, quầng sáng |
-| **Quiet Light Ultra** | card rời mạnh | thêm bóng mịn hơn, tia nắng dày trong sương, mỗi loại đèn một màu |
+| **Quiet Light Ultra** | card rời mạnh | thêm bóng mịn hơn, tia nắng dày trong sương, mỗi loại đèn một màu, ánh sáng dội từ tường và đất như ray tracing mà không cần card RT |
 | **Quiet Light RT** | card có ray tracing | như Ultra, nhưng bóng nắng, phản chiếu và góc khuất được dò bằng tia |
-| **Quiet Light Super Ultra** | RTX 40 series trở lên | như RT, thêm ánh sáng dội từ tường và đất mang theo màu của chúng, đèn đuốc có bóng đổ, và kính, băng, kim loại, đá bóng, vũng nước soi được cảnh vật |
+| **Quiet Light Super Ultra** | RTX 40 series trở lên | như RT, ánh sáng dội được dò bằng phần cứng RT, đèn đuốc có bóng đổ, và kính, băng, kim loại, đá bóng, vũng nước soi được cảnh vật |
 
 Chưa chắc thì chọn **Quiet Light**, thấy chậm thì đổi xuống **Lite**.
 
@@ -94,7 +94,7 @@ Bản nào không có một tính năng thì không hiện mục đó.
 
 | Tùy chọn | Mặc định | Tác dụng |
 | --- | --- | --- |
-| Bounced light | 1.0 | ánh sáng dội từ tường, đất và mái nhà mạnh cỡ nào; 0 là tắt, nhẹ máy hơn nhiều (Super Ultra) |
+| Bounced light | 1.0 | ánh sáng dội từ tường, đất và mái nhà mạnh cỡ nào; 0 là tắt, nhẹ máy hơn (từ Ultra trở lên) |
 | Shiny blocks | 1.0 | kính, băng, kim loại và đá bóng soi cảnh vật rõ cỡ nào; 0 là tắt, nhẹ máy hơn (Super Ultra) |
 | Light shafts | 0.5 | tia nắng xuyên qua cây và cửa sổ |
 | Glow | 0.4 | quầng sáng quanh đèn, dung nham |
@@ -125,7 +125,7 @@ việc này. Đèn cầm trên tay có màu riêng ở mọi bản.
 
 **Vì sao cầm đuốc mà xung quanh vẫn tối?** Bật **Dynamic Lights** trong cài đặt của Horizon. Mục này mặc định đang tắt.
 
-**Vì sao ở Super Ultra vừa đặt hay phá block thì ánh sáng đổi từ từ?** Ánh sáng dội được tính dần qua nhiều khung hình, mất vài
+**Vì sao từ Ultra trở lên, vừa đặt hay phá block thì ánh sáng đổi từ từ?** Ánh sáng dội được tính dần qua nhiều khung hình, mất vài
 giây để ổn định, máy chậm thì lâu hơn.
 
 **Bản đèn màu `quiet_light_lamps` đâu rồi?** Ultra thay cho nó.

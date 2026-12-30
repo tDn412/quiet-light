@@ -10,7 +10,7 @@ One source tree, `src/`, makes five packs. `tools/build.py` keeps the lines mean
 | Sky colours, rainbow, northern lights, and the light of sun, moon and sky | `before/sky.wgsl`, `before/shows.wgsl` | all |
 | A sixteenth of the clouds | `before/clouds.wgsl`, `cloud_shape.wgsl` | all |
 | Lamp colours, one step outward | `before/lamps.wgsl` | Ultra, RT, Super Ultra |
-| Bounced light, an eighth of it | `before/probes.wgsl`, `gi.wgsl` | Super Ultra |
+| Bounced light, an eighth of it | `before/probes.wgsl`, `gi_places.wgsl`, `gi.wgsl` | Ultra, RT, Super Ultra |
 | Shadow map, with wind | `vertex.wgsl` | all |
 | Water mirror | Horizon's own | all but Lite and Super Ultra |
 | Sky, sun, moon, stars | `sky.wgsl`, `sky_read.wgsl` | all |
@@ -18,6 +18,7 @@ One source tree, `src/`, makes five packs. `tools/build.py` keeps the lines mean
 | Mobs, items, particles | `entity.wgsl`, `lighting.wgsl` | all |
 | Rain and snow | `weather.wgsl` | all |
 | Contact darkness | `post/contact.wgsl` | all but Lite |
+| Colours of the blocks in view, for the next frame's bounced light | `post/learn.wgsl` | Ultra, RT |
 | Light shafts | `post/shafts.wgsl` | all but Lite |
 | Both laid over the picture (Quiet Light: in the last pass), then gathered over frames | `post/compose.wgsl`, `post/gather.wgsl` | Ultra, RT, Super Ultra |
 | Glow | `post/glow_*.wgsl`, and `post/wide_*.wgsl` | all but Lite; wide in Ultra, RT, Super Ultra |
@@ -71,6 +72,23 @@ between them. Three texture reads a pixel, within 18 blocks. Textures finer than
 **Lamp colours** from Ultra up live in a grid of 64 blocks a side. Each frame a cell takes the strongest colour of its six neighbours, a
 little weaker, so colour spreads one block a frame. Only the hue is used; brightness stays vanilla's (Super Ultra: see below), so a colour that leaks through
 a wall does not show as light.
+
+## Ultra and RT: light that bounces, without ray tracing hardware
+
+The same grid of light probes as Super Ultra's (next section), filled another way:
+
+- **The rays walk.** Horizon keeps a grid of the blocks around the camera, 128 a side, for packs to read. A ray steps from block to block
+  through it, 44 at most. Plants, glass, rails, ladders and small lamps let it pass; slabs and stairs count as whole blocks.
+- **Colours are learned.** The grid says where a block is, not what it looks like. The material stage leaves each solid pixel's colour and light
+  in Horizon's surface target, and `post/learn.wgsl` takes about 32,000 pixels a frame of it into a kept table: one colour for a block's top, one for its sides.
+  So biome colours, resource packs and mods come out right. A block nobody has looked at yet is taken for grey stone, or green if it is leaves.
+- **The sun** where a ray ends is one look into the shadow map, with the colour of stained glass.
+- **The sky** counts too: a ray that flies off upward brings the sky's light. It takes the place of four fifths of vanilla's sky light, which goes round
+  every corner alike. In a place vanilla's sky level calls dark no such ray counts, so a wide cave stays dark.
+- Only probes beside a block, or a little above the ground, are worked out. Bounced sunlight is made 1.7 times as strong as it is, for the look.
+
+Past about 40 blocks sideways and 25 up or down it fades into plain light: Horizon's grid moves in steps of 16 blocks and may end 48 away. The Nether
+and the End go without; lava's bounced glow cost 4 to 5 ms there and hardly showed.
 
 ## Super Ultra: light that bounces, lamps with shadows, mirrors
 

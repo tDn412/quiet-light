@@ -4,6 +4,8 @@ Released: 0.1.0 and 1.0.0. The versions between them were steps on the way.
 
 ## 1.1.0 (not released yet)
 
+- **Light that bounces, on any graphics card** (Ultra and RT; option: Bounced light). Sunlight on a red carpet warms the walls, and a room is as
+  bright as the sky it really sees. The rays walk from block to block, so no ray tracing hardware is needed.
 - **Shadows with weight.** Shade is deeper beside sunlit ground (new option: Shadow depth). In Quiet Light shadows reach 96 blocks
   instead of 64, are sharp at the foot of what casts them and softer farther off, and corners have contact darkness too.
 - **Relief on blocks near you**: small bumps made from their own textures, and the sun's sheen on them (not in Lite).

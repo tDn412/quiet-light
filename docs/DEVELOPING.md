@@ -46,6 +46,7 @@ work for a name the code can reach, even if it never runs. See [Performance](PER
 tools/check.sh             # builds all five and runs the registry's checker (cargo-horizon-mod, on PATH)
 python tools/look_test.py
 python tools/wind_test.py
+python tools/bounce_test.py
 ```
 
 | Tool | What it checks |
@@ -53,6 +54,7 @@ python tools/wind_test.py
 | `check.sh` | that Horizon will accept every edition |
 | `look_test.py` | the colours: neutral changes nothing, no broken value at any slider's end; the sky at every hour: no specks, no jumps |
 | `wind_test.py` | roots stay put, joined blocks stay joined, nothing moves too far |
+| `bounce_test.py` | Ultra's bounced light in a small made-up world: open ground gets the whole sky, a shut room none, a red wall reddens what is beside it |
 
 None of these replaces a look in the game. Look at every edition you touched: noon, sunset, night, rain, by water and under it, a room
 with lamps, the Nether and the End.
@@ -78,7 +80,7 @@ there is no `linear_sampler`: sample with a texture's own. Do not read component
 
 1. Raise `version` in `src/pack.toml`.
 2. Add the changes to `CHANGELOG.md`.
-3. Run the three checks above.
+3. Run the four checks above.
 4. Look at all five in the game.
 5. Take new pictures for `images/` if the look has changed.
 6. Commit, build once more (the README goes into every pack), and attach the five files from `dist/` to a GitHub release.
