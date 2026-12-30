@@ -65,7 +65,7 @@ Quiet Light within 44 blocks and with the same points at every pixel, Ultra with
 **Shadow depth** gives the land a stronger sun and a weaker sky than the air has, by day and out of rain. The sky itself keeps its colours.
 
 **Relief** cuts a block's face into vanilla's 16 by 16 texels, compares each with its nearest neighbour across and down, and rounds the edge
-between them. Three texture reads a pixel, within 18 blocks. Textures finer than 16 by 16 get the same coarse steps.
+between them. Three texture reads a pixel, within 15 blocks. Textures finer than 16 by 16 get the same coarse steps.
 
 **Stained glass.** Horizon draws see-through blocks into a second shadow map with their colours. A lit point asks it once.
 

@@ -1,8 +1,8 @@
 # Changelog
 
-Released: 0.1.0, 1.0.0 and 1.1.0. The versions between the first two were steps on the way.
+Released: 0.1.0, 1.0.0, 1.1.0 and 1.1.1. The versions between the first two were steps on the way.
 
-## 1.1.1 (not released)
+## 1.1.1 (2026-12-30)
 
 - **Lighter, with the same picture**: shadow edges, light shafts, contact darkness and bounced light do less work for the same result.
 - **Nights look like night**: moonlight shows shapes and little colour. Lamplight keeps all of its own.
@@ -16,6 +16,7 @@ Released: 0.1.0, 1.0.0 and 1.1.0. The versions between the first two were steps 
 - Fixed everywhere: clouds and their shadows no longer jump at sunset, at great heights and over the horizon; the Darkness effect no
   longer flashes the sky in; the Nether's ceilings keep their texture; no stars through the moon; no glow around a new moon; no sudden
   northern lights after a teleport; leaves stay calm far from the world's origin; the light on a lake's bottom stays put with Water clarity.
+- Fixed in Super Ultra: plants in mirrors stood in their own shadow.
 - Clouds cost nothing when they are turned off, nor in the Nether and the End.
 
 ## 1.1.0 (2026-12-30)
