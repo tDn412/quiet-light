@@ -286,14 +286,16 @@ fn light_at(position: vec3<f32>, normal: vec3<f32>, facing: f32, light: vec2<f32
     let least = mix(0.004, 0.028, frame.brightness) * vec3<f32>(0.80, 0.90, 1.12);
     // By a low sun the sky is gold on one side and violet on the other, and so are the walls that face them.
     let side = dot(normal.xz, frame.sun_direction.xz) * exp(-sq(frame.sun_direction.y / 0.22)) * (1.0 - frame.rain);
-    var sky = open;
 //#if super
+    out.around = land_sky() * (open * (vec3<f32>(1.0) + side * vec3<f32>(0.55, 0.06, -0.34))) + lamp + least;
 //#else
 //#if ultra rt
-    sky *= 1.0 - TRACED_SKY * near;
-//#end
-//#end
+    let sky = open * (1.0 - TRACED_SKY * near);
     out.around = land_sky() * (sky * (vec3<f32>(1.0) + side * vec3<f32>(0.55, 0.06, -0.34))) + lamp + least;
+//#else
+    out.around = land_sky() * (open * (vec3<f32>(1.0) + side * vec3<f32>(0.55, 0.06, -0.34))) + lamp + least;
+//#end
+//#end
 
     let beam = land_beam();
     if facing > 0.0 && light.y > 0.02 {

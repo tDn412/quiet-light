@@ -419,10 +419,14 @@ id = 5
 sprites = ["block/sunflower_front", "block/sunflower_back"]
 
 #if ultra rt
+#if super
+#else
 # See-through: the rays of the light probes pass (before/probes.wgsl)
 [[materials]]
 id = 6
 sprites = ["block/glass", "block/glass_pane_top", "block/*rail", "block/*rail_on", "block/ladder", "block/vine", "block/iron_bars", "block/iron_chain", "block/cobweb"]
+
+#end
 
 # Lamps whose colour before/lamps.wgsl spreads (its `gives` holds the colours).
 
