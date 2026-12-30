@@ -1,8 +1,8 @@
 # Changelog
 
-Released: 0.1.0 and 1.0.0. The versions between them were steps on the way.
+Released: 0.1.0, 1.0.0 and 1.1.0. The versions between the first two were steps on the way.
 
-## 1.1.0 (not released yet)
+## 1.1.0 (2026-12-30)
 
 - **Light that bounces, on any graphics card** (Ultra and RT; option: Bounced light). Sunlight on a red carpet warms the walls, and a room is as
   bright as the sky it really sees. The rays walk from block to block, so no ray tracing hardware is needed.

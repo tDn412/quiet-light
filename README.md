@@ -38,11 +38,10 @@ turquoise water. One look in five editions, from old laptops to the newest graph
 
 </details>
 
-In-game screenshots from 1.0.0 and from development builds of 1.1.0.
+In-game screenshots from 1.0.0 and from builds made on the way to 1.1.0.
 
-> **The latest release is 1.0.0.** This page and the source describe 1.1.0, which is not released yet. New in it: bounced light in Ultra and RT, relief on blocks,
-> light through stained glass, rainbows, northern lights, and the look of the Nether and the End. The [changelog](CHANGELOG.md) lists it all.
-> To try it now, [build it](#source-code).
+**New in 1.1.0:** bounced light in Ultra and RT, relief on blocks, light through stained glass, rainbows, northern lights, and the look of the
+Nether and the End. The [changelog](CHANGELOG.md) lists it all.
 
 ## Which edition
 
@@ -66,7 +65,8 @@ Not sure? Take **Quiet Light**, and go down to **Lite** if it runs slowly. On a 
 Ultra nearly so, without the bounced light.
 
 **What has been tested.** The pack was made on a laptop with Radeon 680M graphics, on Linux. Ultra, RT and Super Ultra have not been
-measured on a strong graphics card yet, nor has Super Ultra been run on an RTX 40 card. Reports from other machines
+measured on a strong graphics card yet, nor has Super Ultra been run on an RTX 40 card. Bounced
+light in RT has passed the tests but has not been seen in the game. Reports from other machines
 are [welcome](https://github.com/tDn412/quiet-light/issues).
 
 ## Install

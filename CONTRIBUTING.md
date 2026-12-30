@@ -16,7 +16,7 @@ For low fps, look at [Performance](docs/PERFORMANCE.md) first. Fps on a card tha
 1. Read [Developing](docs/DEVELOPING.md): how to build, the edition marks in the sources, and the traps.
 2. Keep one change to one pull request, and say what it does to the picture and to the GPU time.
 3. Run the checks listed there, and look at every edition you touched in the game.
-4. Add a line to [the changelog](CHANGELOG.md) under the version that is not released yet.
+4. Add a line to [the changelog](CHANGELOG.md) under a new version at the top.
 
 Send only code and textures you made yourself or may share under the MIT licence, and name the source of an idea you took from
 elsewhere. Code from shader packs under other licences cannot be accepted. What you send is published under the pack's [MIT licence](LICENSE).
