@@ -24,7 +24,7 @@ var<private> frame: Frame;
         moved[g.x * 8u + i] = vec4<f32>(v - c.xyz, 0.0);
     }
 }'''
-dev = wgpu.gpu.request_adapter_sync(power_preference='low-power').request_device_sync()
+dev = wgpu.gpu.request_adapter_sync(force_fallback_adapter=True).request_device_sync()
 rng = np.random.default_rng(2)
 c = np.concatenate([rng.uniform(-30, 30, (N, 3)), rng.uniform(0, 3600, (N, 1))], 1).astype('f4')
 B = wgpu.BufferUsage

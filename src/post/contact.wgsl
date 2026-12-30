@@ -41,9 +41,9 @@ fn post(input: PostInput) -> vec4<f32> {
         let far = 3.0;
         let hit = trace(p + n * (0.06 + 0.0006 * away), way, far);
         if hit.distance < 0.0 {
-            return vec4<f32>(0.0);
+            return vec4<f32>(0.0, input.depth, 0.0, 0.0);
         }
-        return vec4<f32>(fade * (1.0 - hit.distance / far));
+        return vec4<f32>(fade * (1.0 - hit.distance / far), input.depth, 0.0, 0.0);
     }
 //#end
 //#if standard
@@ -58,10 +58,11 @@ fn post(input: PostInput) -> vec4<f32> {
     let size = clamp(reach * frame.projection[1][1] * 0.5 / max(away, 0.1), 0.004, widest);
     let shape = vec2<f32>(frame.resolution.y / frame.resolution.x, 1.0);
     var sum = 0.0;
+    var side = vec2<f32>(cos(turn * 2.0 * PI), sin(turn * 2.0 * PI));
     for (var i = 0; i < POINTS; i++) {
         let along = (f32(i) + 0.3 + 0.7 * fract(turn * 7.0)) / f32(POINTS);
-        let a = (f32(i) * 2.399963) + turn * 2.0 * PI;
-        let uv = input.uv + vec2<f32>(cos(a), sin(a)) * shape * size * along;
+        let uv = input.uv + side * shape * size * along;
+        side = next_turn(side);
         if any(uv < vec2<f32>(0.0)) || any(uv > vec2<f32>(1.0)) {
             continue;
         }

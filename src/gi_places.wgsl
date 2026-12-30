@@ -25,7 +25,8 @@ fn fold(c: vec3<f32>) -> u32 {
     return m.x | (m.y << 9u) | (m.z << 18u) | (u32(e) << 27u);
 }
 fn spread_out(v: u32) -> vec3<f32> {
-    return vec3<f32>(f32(v & 511u), f32((v >> 9u) & 511u), f32((v >> 18u) & 511u)) * (exp2(f32(v >> 27u) - 16.0) / 511.0);
+    // The power of two straight from its bits.
+    return vec3<f32>(f32(v & 511u), f32((v >> 9u) & 511u), f32((v >> 18u) & 511u)) * (bitcast<f32>(((v >> 27u) + 111u) << 23u) / 511.0);
 }
 
 //#if super

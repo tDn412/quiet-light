@@ -183,6 +183,13 @@ fn compute(input: ComputeInput) {
     let c = vec3<i32>(i32(input.cell.x), i32(input.cell.y), i32(input.cell.z * 8u + (frame.frame_index & 7u)));
     let first = frame.camera_block - size / 2;
     let w = first + ((c - first) & (size - vec3<i32>(1)));
+//#if super
+//#else
+    // The light fades out 46 blocks away (gi.wgsl). A few more are worked out ahead of a walker, the rest would never show.
+    if any(abs(w.xz - frame.camera_block.xz) > vec2<i32>(54)) {
+        return;
+    }
+//#end
     let slot = probe_slot(w);
     let place = probe_place(w);
     // Nothing to work out inside a block. Listed plants, leaves (1 to 4) and small lamps (10 to 29) leave room for light.

@@ -7,7 +7,7 @@ SRC = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'src')
 read = lambda f: open(os.path.join(SRC, f)).read()
 manifest = tomllib.loads(build.cut(read('pack.toml'), 'ultra', 'pack.toml'))
 options = {o['id']: o for o in manifest['options']}
-dev = wgpu.gpu.request_adapter_sync(power_preference='low-power').request_device_sync()
+dev = wgpu.gpu.request_adapter_sync(force_fallback_adapter=True).request_device_sync()
 B = wgpu.BufferUsage
 bad = []
 

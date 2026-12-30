@@ -43,8 +43,11 @@ fn soft_shadow(p: vec3<f32>, texels: f32, slope: f32) -> f32 {
     let search = clamp(0.9 * shadow_softness * texels, 1.5, 24.0) / size;
     var sum = 0.0;
     var found = 0.0;
+    let first = vec2<f32>(cos(grain * 2.0 * PI), sin(grain * 2.0 * PI));
+    var turn = first;
     for (var i = 0; i < 7; i++) {
-        let q = p.xy + disc(i, 7) * search * f32(min(i, 1));
+        let q = p.xy + turn * (sqrt((f32(i) + 0.5) / 7.0) * search * f32(min(i, 1)));
+        turn = next_turn(turn);
         let z = textureLoad(shadow_map, clamp(vec2<i32>(q * size), vec2<i32>(0), vec2<i32>(i32(size) - 1)), 0);
         if z < p.z - 0.0002 - 0.9 * slope / deep * f32(min(i, 1)) {
             sum += z;
@@ -59,8 +62,10 @@ fn soft_shadow(p: vec3<f32>, texels: f32, slope: f32) -> f32 {
     let r = max(wide * texels, 0.9);
     let z = p.z - 0.0002 - r / max(texels, 1e-3) * slope / deep;
     var lit = 0.0;
+    turn = first;
     for (var i = 0; i < 8; i++) {
-        lit += textureSampleCompareLevel(shadow_map, shadow_sampler, p.xy + disc(i, 8) * r / size, z);
+        lit += textureSampleCompareLevel(shadow_map, shadow_sampler, p.xy + turn * (sqrt((f32(i) + 0.5) / 8.0) * r / size), z);
+        turn = next_turn(turn);
     }
     return lit * 0.125;
 }
@@ -73,13 +78,15 @@ fn still_shadow(p: vec3<f32>, texels: f32, slope: f32) -> f32 {
     let size = frame.shadow_resolution;
     let deep = 2.0 * frame.shadow_distance + 740.0;
     let search = clamp(0.35 * shadow_softness * texels, 1.0, 3.5);
-    let middle = vec2<i32>(p.xy * size);
+    let apart = i32(round(search));
+    let middle = clamp(vec2<i32>(p.xy * size), vec2<i32>(apart), vec2<i32>(i32(size) - 1 - apart));
+    let rise = search / max(texels, 1e-3) * slope / deep;
     var sum = 0.0;
     var found = 0.0;
     for (var i = 0; i < 9; i++) {
-        let o = vec2<f32>(f32(i % 3 - 1), f32(i / 3 - 1)) * search;
-        let z = textureLoad(shadow_map, clamp(middle + vec2<i32>(round(o)), vec2<i32>(0), vec2<i32>(i32(size) - 1)), 0);
-        if z < p.z - 0.0002 - length(o) / max(texels, 1e-3) * slope / deep {
+        let o = vec2<i32>(i % 3 - 1, i / 3 - 1);
+        let z = textureLoad(shadow_map, middle + o * apart, 0);
+        if z < p.z - 0.0002 - sqrt(f32(o.x * o.x + o.y * o.y)) * rise {
             sum += z;
             found += 1.0;
         }
@@ -95,12 +102,17 @@ fn still_shadow(p: vec3<f32>, texels: f32, slope: f32) -> f32 {
     let r = clamp(gap * 0.030 * shadow_softness * texels, 0.7, max(search, 0.7));
     let z = p.z - 0.0002 - r / max(texels, 1e-3) * slope / deep;
     var lit = 0.0;
+    var turn = vec2<f32>(1.0, 0.0);
     for (var i = 0; i < 12; i++) {
-        let a = f32(i) * 2.399963;
-        lit += textureSampleCompareLevel(shadow_map, shadow_sampler, p.xy + vec2<f32>(cos(a), sin(a)) * (sqrt((f32(i) + 0.5) / 12.0) * r / size), z);
+        lit += textureSampleCompareLevel(shadow_map, shadow_sampler, p.xy + turn * (sqrt((f32(i) + 0.5) / 12.0) * r / size), z);
+        turn = next_turn(turn);
     }
     return lit / 12.0;
 }
+//#end
+
+//#if standard ultra
+var<private> in_map: vec3<f32> = vec3<f32>(-1.0); // where the last point asked about lies in the shadow map
 //#end
 
 // How much of the beam reaches a point, 0..1.
@@ -124,6 +136,9 @@ fn beam_visibility(position: vec3<f32>, normal: vec3<f32>, open: f32) -> f32 {
     let k = frame.shadow_distortion;
     let grow = 1.0 + away * k / (1.0 - k);
     let p = shadow_position(position + normal * min(0.03 + 1.6 * frame.shadow_center_texel * grow * grow, 0.4));
+//#if standard ultra
+    in_map = p;
+//#end
     if any(p < vec3<f32>(0.0)) || any(p > vec3<f32>(1.0)) {
         return guess;
     }
@@ -223,7 +238,12 @@ fn through_glass(position: vec3<f32>, normal: vec3<f32>) -> vec3<f32> {
     if !coloured_glass || !shadows || frame.has_shadow == 0u || length(position.xz) > 0.9 * frame.shadow_distance {
         return vec3<f32>(1.0);
     }
+//#if rt
     let p = shadow_position(position + normal * 0.06);
+//#else
+    // Set by `beam_visibility`, which has let some light through or this would not be asked.
+    let p = in_map;
+//#end
     if any(p < vec3<f32>(0.0)) || any(p > vec3<f32>(1.0)) || textureSampleCompareLevel(shadow_map_translucent, shadow_sampler, p.xy, p.z - 0.0003) > 0.99 {
         return vec3<f32>(1.0);
     }

@@ -35,6 +35,11 @@ fn hash32(p: vec2<f32>) -> vec3<f32> {
     return fract((p3.xxy + p3.yzz) * p3.zyx);
 }
 
+// The next point of a spiral that spreads points evenly over a disc: turned by the golden angle, without a sine for each.
+fn next_turn(v: vec2<f32>) -> vec2<f32> {
+    return vec2<f32>(-0.7373688 * v.x - 0.6754903 * v.y, 0.6754903 * v.x - 0.7373688 * v.y);
+}
+
 // The upper half of all directions as one square, and back: the horizon is the square's border.
 fn dome_uv(d: vec3<f32>) -> vec2<f32> {
     let p = d.xz / (abs(d.x) + abs(d.z) + max(d.y, 0.0));

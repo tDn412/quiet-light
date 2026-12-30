@@ -35,9 +35,13 @@ fn post(input: PostInput) -> vec4<f32> {
     var sum = vec3<f32>(0.0);
     var hue = vec3<f32>(1.0);
     let size = vec2<f32>(textureDimensions(shadow_color));
+    // As `shadow_position` does it, but the way through the map is one straight line: worked out once for all steps.
+    let near = frame.shadow_view_proj[3].xyz;
+    let step = (frame.shadow_view_proj * vec4<f32>(dir * reach, 0.0)).xyz;
     for (var i = 0; i < STEPS; i++) {
-        let at = dir * reach * (f32(i) + start) / f32(STEPS);
-        let p = shadow_position(at);
+        let along = (f32(i) + start) / f32(STEPS);
+        let clip = near + step * along;
+        let p = vec3<f32>(shadow_distort(clip.xy) * vec2<f32>(0.5, -0.5) + vec2<f32>(0.5), min(clip.z, 1.0));
         // Stained glass is asked for at every other step.
         if (i & 1) == 0 {
             hue = vec3<f32>(1.0);
@@ -49,7 +53,7 @@ fn post(input: PostInput) -> vec4<f32> {
 //#if standard
         sum += textureSampleCompareLevel(shadow_map, shadow_sampler, p.xy, p.z) * hue;
 //#else
-        let thick = 1.0 + 1.6 * damp * exp(-max(at.y + frame.camera_position.y - 62.0, 0.0) / 14.0);
+        let thick = 1.0 + 1.6 * damp * exp(-max(dir.y * reach * along + frame.camera_position.y - 62.0, 0.0) / 14.0);
         sum += textureSampleCompareLevel(shadow_map, shadow_sampler, p.xy, p.z) * thick * hue;
 //#end
     }

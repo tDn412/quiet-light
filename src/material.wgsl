@@ -82,7 +82,7 @@ override relief: f32 = 1.0;
 // Small bumps from the texture itself: a bright texel stands higher than a dark one, and its edges lean. The normal
 // of the face, leaned at this point; w how much there is of it here.
 fn bumps(input: MaterialInput) -> vec4<f32> {
-    let much = relief * (1.0 - smoothstep(7.0, 18.0, length(input.position)));
+    let much = relief * (1.0 - smoothstep(6.0, 15.0, length(input.position)));
     if much <= 0.0 {
         return vec4<f32>(input.normal, 0.0);
     }
@@ -94,9 +94,11 @@ fn bumps(input: MaterialInput) -> vec4<f32> {
     let here = clamp((floor(at) + vec2<f32>(0.5)) / size, vec2<f32>(0.0), vec2<f32>(1.0));
     let last = vec2<f32>(1.0) - vec2<f32>(0.5) / size;
     let beside = clamp(here + to / size, vec2<f32>(0.5) / size, last);
-    let own = sqrt(luma(block_texture_level(here, lod).rgb));
-    let x = sqrt(luma(block_texture_level(vec2<f32>(beside.x, here.y), lod).rgb));
-    let y = sqrt(luma(block_texture_level(vec2<f32>(here.x, beside.y), lod).rgb));
+    // Green and red say how bright a texel is; blue would cost Horizon's gamma once more and tell next to nothing.
+    let tell = vec2<f32>(0.25, 0.75);
+    let own = sqrt(dot(block_texture_level(here, lod).rg, tell));
+    let x = sqrt(dot(block_texture_level(vec2<f32>(beside.x, here.y), lod).rg, tell));
+    let y = sqrt(dot(block_texture_level(vec2<f32>(here.x, beside.y), lod).rg, tell));
     // Flat in the middle of a texel, leaning toward its edges.
     let slope = smoothstep(vec2<f32>(0.08), vec2<f32>(0.42), abs(fract(at) - vec2<f32>(0.5)));
     let lean = clamp((vec2<f32>(x, y) - vec2<f32>(own)) * to * slope * 2.0, vec2<f32>(-0.7), vec2<f32>(0.7)) * much;

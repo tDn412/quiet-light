@@ -1,5 +1,20 @@
 // Reads the bounced light the probes hold (gi_places.wgsl, before/probes.wgsl).
 
+// The light a probe holds for a surface turned this way; `share`: how much of it each axis has.
+fn face_light(at: u32, normal: vec3<f32>, share: vec3<f32>) -> vec3<f32> {
+    var c = vec3<f32>(0.0);
+    if share.x > 0.01 {
+        c += spread_out(probes[at + select(1u, 0u, normal.x > 0.0)]) * share.x;
+    }
+    if share.y > 0.01 {
+        c += spread_out(probes[at + select(3u, 2u, normal.y > 0.0)]) * share.y;
+    }
+    if share.z > 0.01 {
+        c += spread_out(probes[at + select(5u, 4u, normal.z > 0.0)]) * share.z;
+    }
+    return c;
+}
+
 // The bounced light on a surface at a camera-relative point, and in w how sure that is: 0 past the grid and where no probe is.
 fn bounced(position: vec3<f32>, normal: vec3<f32>) -> vec4<f32> {
     let far = abs(position);
@@ -22,15 +37,24 @@ fn bounced(position: vec3<f32>, normal: vec3<f32>) -> vec4<f32> {
     var total = 0.0;
 //#if super
     for (var i = 0; i < 8; i++) {
-//#else
-    for (var i = 0; i < 16; i++) {
-//#end
         let o = vec3<i32>(i & 1, (i >> 1u) & 1, (i >> 2u) & 1);
         let part = select(vec3<f32>(1.0) - f, f, o == vec3<i32>(1));
-//#if super
         // Never quite nothing: in the middle of a floor tile a fence stands on, the cells beside it still count.
         let much = max(part.x * part.y * part.z, 0.0005);
+        let at = probe_slot(w + o);
+        if probes[at] == PROBE_NONE || probes[at + 6u] != probe_place(w + o) {
+            continue;
+        }
+        sum += face_light(at, normal, share) * much;
+        total += much;
+    }
 //#else
+    // A block's face looks one way and needs one number of each probe.
+    let straight = max(share.x, max(share.y, share.z)) > 0.9999;
+    let side = select(select(select(5u, 4u, normal.z > 0.0), select(3u, 2u, normal.y > 0.0), share.y > 0.5), select(1u, 0u, normal.x > 0.0), share.x > 0.5);
+    for (var i = 0; i < 16; i++) {
+        let o = vec3<i32>(i & 1, (i >> 1u) & 1, (i >> 2u) & 1);
+        let part = select(vec3<f32>(1.0) - f, f, o == vec3<i32>(1));
         // In the middle of a floor tile a fence stands on, no cell with a share has light: then those beside it count.
         var much = part.x * part.y * part.z;
         if i >= 8 {
@@ -41,23 +65,18 @@ fn bounced(position: vec3<f32>, normal: vec3<f32>) -> vec4<f32> {
         } else if much < 0.002 {
             continue;
         }
-//#end
         let at = probe_slot(w + o);
-        if probes[at] == PROBE_NONE || probes[at + 6u] != probe_place(w + o) {
+        let v = probes[at + side];
+        if v == PROBE_NONE || probes[at + 6u] != probe_place(w + o) {
             continue;
         }
-        var c = vec3<f32>(0.0);
-        if share.x > 0.01 {
-            c += spread_out(probes[at + select(1u, 0u, normal.x > 0.0)]) * share.x;
+        if straight {
+            sum += spread_out(v) * much;
+        } else {
+            sum += face_light(at, normal, share) * much;
         }
-        if share.y > 0.01 {
-            c += spread_out(probes[at + select(3u, 2u, normal.y > 0.0)]) * share.y;
-        }
-        if share.z > 0.01 {
-            c += spread_out(probes[at + select(5u, 4u, normal.z > 0.0)]) * share.z;
-        }
-        sum += c * much;
         total += much;
     }
+//#end
     return vec4<f32>(sum / max(total, 0.0005), select(0.0, 1.0, total > 0.0)) * fade;
 }
