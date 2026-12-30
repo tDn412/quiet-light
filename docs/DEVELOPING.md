@@ -47,6 +47,7 @@ tools/check.sh             # builds all five and runs the registry's checker (ca
 python tools/look_test.py
 python tools/wind_test.py
 python tools/bounce_test.py
+python tools/contact_test.py
 ```
 
 | Tool | What it checks |
@@ -55,6 +56,7 @@ python tools/bounce_test.py
 | `look_test.py` | the colours: neutral changes nothing, no broken value at any slider's end; the sky at every hour: no specks, no jumps |
 | `wind_test.py` | roots stay put, joined blocks stay joined, nothing moves too far |
 | `bounce_test.py` | Ultra's bounced light in a small made-up world: open ground gets the whole sky, a shut room none, a red wall reddens what is beside it |
+| `contact_test.py` | contact darkness leaves flat ground and walls clean at four window sizes, and corners dark |
 
 None of these replaces a look in the game. Look at every edition you touched: noon, sunset, night, rain, by water and under it, a room
 with lamps, the Nether and the End.
@@ -74,18 +76,18 @@ upper halves of tall plants.
 **Make another block shiny.** Add its sprite to the `polished` or `metal` list under `[[tags]]` in `src/pack.toml` (Super Ultra).
 
 **Traps.** `from` is a reserved word. Every file of a stage shares one module, so names must differ. In the sky, material and entity stages
-there is no `linear_sampler`: sample with a texture's own. Never store to a vector's component picked at run time (`v[i] = x`): DirectX 12's older compiler refuses it; use `select`. Do not read components of a `let` bound to a constant vector there: use `var`.
+there is no `linear_sampler`: sample with a texture's own. In a pass smaller than the picture, never go from `input.uv` to a pixel of `scene_depth` and back: the middle lies between two pixels and rounding picks either. Take a whole pixel and its own middle (`point_of` in `post/contact.wgsl`). Never store to a vector's component picked at run time (`v[i] = x`): DirectX 12's older compiler refuses it; use `select`. Do not read components of a `let` bound to a constant vector there: use `var`.
 
 ## Release checklist
 
 1. Raise `version` in `src/pack.toml`.
 2. Add the changes to `CHANGELOG.md`.
-3. Run the four checks above.
+3. Run the five checks above.
 4. Look at all five in the game.
 5. Take new pictures for `images/` if the look has changed.
 6. Commit, build once more (the README goes into every pack), and attach the five files from `dist/` to a GitHub release.
 
 ## Not tested yet
 
-1.1.1 has not been in the game at all: its speed was judged by the AMD compiler's own count, its colours in a small drawn scene, and its fixes by reading. RT's bounced light has never been seen. Also, since 1.0.0: Ultra and RT on a strong graphics card, DirectX 12, Super Ultra on any RTX card, HDR displays, resource packs with their own water, natural caves on foot, and any
+1.1.1 and 1.1.2 have not been in the game at all: the speed was judged by the AMD compiler's own count, the colours in a small drawn scene, and the fixes by reading or by the tests above. RT's bounced light has never been seen. Also, since 1.0.0: Ultra and RT on a strong graphics card, DirectX 12, Super Ultra on any RTX card, HDR displays, resource packs with their own water, natural caves on foot, and any
 machine other than the laptop described in [Performance](PERFORMANCE.md).

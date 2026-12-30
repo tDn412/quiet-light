@@ -2,6 +2,11 @@
 
 Released: 0.1.0, 1.0.0, 1.1.0 and 1.1.1. The versions between the first two were steps on the way.
 
+## 1.1.2 (not released)
+
+- Fixed: faint stripes across water and other flat ground, one row dark and the next not, at many window sizes (Quiet Light at 1920x1080
+  too). They came from contact darkness.
+
 ## 1.1.1 (2026-12-30)
 
 - **Lighter, with the same picture**: shadow edges, light shafts, contact darkness and bounced light do less work for the same result.

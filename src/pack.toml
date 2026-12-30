@@ -25,7 +25,7 @@ name = "Quiet Light RT"
 description = "Quiet Light with ray traced shadows and reflections. Needs a graphics card with ray tracing."
 #end
 #end
-version = "1.1.1"
+version = "1.1.2"
 api = "0.2"
 authors = ["tDn412"]
 license = "MIT"

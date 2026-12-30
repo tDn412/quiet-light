@@ -1,23 +1,30 @@
 // Contact darkness: how much of the open sky above a point its close surroundings hide. 0 none .. 1 all.
-fn point_at(uv: vec2<f32>) -> vec3<f32> {
-    return view_position(uv, max(depth_at(uv), 1e-6));
+// This pass is smaller than the picture, so its pixels' middles lie right between the picture's, where rounding picks one
+// row here and another there. So points are asked for by whole pixels, each at its own middle, or flat ground gets stripes.
+fn point_of(pixel: vec2<i32>) -> vec3<f32> {
+    let size = vec2<i32>(textureDimensions(scene_depth));
+    let q = clamp(pixel, vec2<i32>(0), size - vec2<i32>(1));
+    return view_position((vec2<f32>(q) + vec2<f32>(0.5)) / vec2<f32>(size), max(textureLoad(scene_depth, q, 0), 1e-6));
 }
 
 fn post(input: PostInput) -> vec4<f32> {
-    if input.depth <= 0.0 {
+    let full = vec2<f32>(textureDimensions(scene_depth));
+    // One pixel in from the picture's edge, so that there is a neighbour on every side.
+    let at = clamp(vec2<i32>(input.uv * full + vec2<f32>(0.25)), vec2<i32>(1), vec2<i32>(full) - vec2<i32>(2));
+    let depth = textureLoad(scene_depth, at, 0);
+    if depth <= 0.0 {
         return vec4<f32>(0.0);
     }
-    let p = view_position(input.uv, input.depth);
+    let p = point_of(at);
     let away = length(p);
     if away > 96.0 {
         return vec4<f32>(0.0);
     }
     // The face's normal, from the nearer neighbour on each side: the farther one may lie past an outline.
-    let t = 1.0 / vec2<f32>(textureDimensions(scene_depth));
-    let l = point_at(input.uv - vec2<f32>(t.x, 0.0));
-    let r = point_at(input.uv + vec2<f32>(t.x, 0.0));
-    let u = point_at(input.uv - vec2<f32>(0.0, t.y));
-    let d = point_at(input.uv + vec2<f32>(0.0, t.y));
+    let l = point_of(at - vec2<i32>(1, 0));
+    let r = point_of(at + vec2<i32>(1, 0));
+    let u = point_of(at - vec2<i32>(0, 1));
+    let d = point_of(at + vec2<i32>(0, 1));
     let across = select(p - l, r - p, distance(r, p) < distance(l, p));
     let down = select(p - u, d - p, distance(d, p) < distance(u, p));
     var n = normalize(cross(down, across) + vec3<f32>(0.0, 1e-7, 0.0));
@@ -41,9 +48,9 @@ fn post(input: PostInput) -> vec4<f32> {
         let far = 3.0;
         let hit = trace(p + n * (0.06 + 0.0006 * away), way, far);
         if hit.distance < 0.0 {
-            return vec4<f32>(0.0, input.depth, 0.0, 0.0);
+            return vec4<f32>(0.0, depth, 0.0, 0.0);
         }
-        return vec4<f32>(fade * (1.0 - hit.distance / far), input.depth, 0.0, 0.0);
+        return vec4<f32>(fade * (1.0 - hit.distance / far), depth, 0.0, 0.0);
     }
 //#end
 //#if standard
@@ -66,9 +73,9 @@ fn post(input: PostInput) -> vec4<f32> {
         if any(uv < vec2<f32>(0.0)) || any(uv > vec2<f32>(1.0)) {
             continue;
         }
-        let v = point_at(uv) - p;
+        let v = point_of(vec2<i32>(uv * full)) - p;
         let far = dot(v, v);
         sum += max(dot(v, n) - 0.02 - 0.0015 * away, 0.0) / (sqrt(far) + 0.05) * sat1(1.0 - far / (reach * reach));
     }
-    return vec4<f32>(fade * sat1(sum / f32(POINTS) * 2.6), input.depth, 0.0, 0.0);
+    return vec4<f32>(fade * sat1(sum / f32(POINTS) * 2.6), depth, 0.0, 0.0);
 }
