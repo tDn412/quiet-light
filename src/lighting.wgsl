@@ -6,7 +6,6 @@ override shadows: bool = true;
 override shadow_softness: f32 = 1.0;
 override light_colour: f32 = 0.8;
 override lamp_light: f32 = 1.0;
-override cloud_shadows: bool = true;
 
 //#if ultra rt
 // Set by each stage before it asks for light.
@@ -115,15 +114,10 @@ fn still_shadow(p: vec3<f32>, texels: f32, slope: f32) -> f32 {
 var<private> in_map: vec3<f32> = vec3<f32>(-1.0); // where the last point asked about lies in the shadow map
 //#end
 
-// How much of the beam reaches a point, 0..1.
-fn beam_visibility(position: vec3<f32>, normal: vec3<f32>, open: f32) -> f32 {
+// How much of the beam reaches a point by the shadow map, 0..1.
+fn map_visibility(position: vec3<f32>, normal: vec3<f32>, open: f32) -> f32 {
     // Past the shadow map's reach: what stands in full sky light stands in the sun.
     let guess = smoothstep(0.86, 0.97, open);
-//#if rt
-    if sun_seen >= 0.0 && shadows {
-        return sun_seen;
-    }
-//#end
     if !shadows || frame.has_shadow == 0u {
         return guess;
     }
@@ -165,20 +159,25 @@ fn beam_visibility(position: vec3<f32>, normal: vec3<f32>, open: f32) -> f32 {
     return mix(lit, guess, smoothstep(0.75, 0.95, away));
 }
 
-//#if standard ultra rt
-// How much of the beam the clouds overhead let through.
-fn cloud_shade(position: vec3<f32>) -> f32 {
-    if !cloud_shadows || clouds_on != 1u || frame.light_direction.y < 0.08 {
-        return 1.0;
+// How much of the beam reaches a point, 0..1.
+fn beam_visibility(position: vec3<f32>, normal: vec3<f32>, open: f32) -> f32 {
+//#if rt
+    if sun_seen >= 0.0 && shadows {
+        // The rays end 128 blocks away: past three quarters of it the map takes over.
+        let far = smoothstep(0.75, 0.95, length(position) / max(min(frame.ray_distance, 128.0), 1.0));
+        // Rays do not meet the player's own body in first person, the map holds it: asked where the way to the light passes it.
+        let body = vec3<f32>(0.0, -0.7, 0.0) - position;
+        let along = dot(body, frame.light_direction);
+        let own = frame.first_person == 1u && sun_seen > 0.0 && along > 0.0 && length(body - frame.light_direction * along) < 2.0;
+        if far <= 0.0 && !own {
+            return sun_seen;
+        }
+        let by_map = map_visibility(position, normal, open);
+        return mix(select(sun_seen, min(sun_seen, by_map), own), by_map, far);
     }
-    let eye = cloud_camera();
-    let rise = CLOUD_BASE + 20.0 - eye.y - position.y;
-    let p = eye.xz + position.xz + frame.light_direction.xz * (rise / frame.light_direction.y);
-    let cover = mix(cloud_cover, 1.0, frame.rain * 0.9);
-    let g = textureSampleLevel(land, land_sampler, p / CLOUD_TILE, 0.0).r;
-    return 1.0 - 0.48 * smoothstep(1.0 - cover + 0.10, 1.0 - cover + 0.34, g);
-}
 //#end
+    return map_visibility(position, normal, open);
+}
 
 // The colour of lamplight at a point: warm, or that of a light in a hand (its `[[lights]]` colour). Only the hue
 // changes: how bright a lamp is and where walls stop it stay vanilla's.
@@ -287,6 +286,13 @@ fn light_at(position: vec3<f32>, normal: vec3<f32>, facing: f32, light: vec2<f32
     if bounce_light > 0.0 && frame.dimension == 0 {
 //#end
         back = bounced(position, normal);
+//#if super
+//#else
+        // Probes stand no higher than two blocks over the ground. The hand of who jumps and the head of a tall mob ask lower down.
+        if !by_face && back.a <= 0.0 {
+            back = bounced(position - vec3<f32>(0.0, 1.25, 0.0), normal);
+        }
+//#end
     }
 //#if super
     let far = abs(position);
@@ -295,7 +301,15 @@ fn light_at(position: vec3<f32>, normal: vec3<f32>, facing: f32, light: vec2<f32
 //#else
     let near = back.a * min(bounce_light, 1.0);
     // It knows which way it comes from: `shine` need not shade it once more by the face.
-    back *= bounce_light / select(1.0, mix(face_shade(normal), 1.0, 0.42), by_face);
+    if bounce_light > 1.0 {
+        // Only what ground and walls throw back grows, not the sky's own light, which the probes hold too.
+        let most = select(max(0.55 + 0.55 * normal.y, 0.0), mix(0.55, 1.0, normal.y), normal.y > 0.0);
+        let sky_part = land_sky() * (TRACED_SKY * back.a * pow(level.y, 1.25) * most);
+        back = vec4<f32>(back.rgb + max(back.rgb - sky_part, vec3<f32>(0.0)) * (bounce_light - 1.0), back.a);
+    } else {
+        back *= bounce_light;
+    }
+    back /= select(1.0, mix(face_shade(normal), 1.0, 0.42), by_face);
 //#end
 //#end
     if frame.dimension != 0 {

@@ -7,7 +7,9 @@ override rainbow: bool = true;
 fn sky_memory() -> vec4<f32> {
     let was = textureLoad(skymap_previous, vec2<i32>(7, 258), 0);
     // Strong over cold lands every night, and faint everywhere on nights without a moon.
-    let cold = 1.0 - smoothstep(0.15, 0.45, frame.temperature);
+    // All three are 0 while the place's chunk has not come yet.
+    let known = frame.temperature != 0.0 || frame.downfall != 0.0 || frame.precipitation != 0u;
+    let cold = select(0.0, 1.0 - smoothstep(0.15, 0.45, frame.temperature), known);
     let dark = select(0.0, 0.6, frame.moon_phase == 4u);
     let here = max(cold, dark);
     if was.a < 0.5 {

@@ -11,7 +11,7 @@ venv/bin/pip install wgpu numpy pillow
 
 Keep the `venv` folder outside the repository, or do not commit it. Put it on `PATH`: the tools call `python`.
 
-To run the tests on the processor instead of the graphics card, on Linux with Mesa:
+The tests ask for a processor-only driver and never touch the graphics card. On Linux with Mesa, this also hides the card from them:
 
 ```sh
 export VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/lvp_icd.json
@@ -74,7 +74,7 @@ upper halves of tall plants.
 **Make another block shiny.** Add its sprite to the `polished` or `metal` list under `[[tags]]` in `src/pack.toml` (Super Ultra).
 
 **Traps.** `from` is a reserved word. Every file of a stage shares one module, so names must differ. In the sky, material and entity stages
-there is no `linear_sampler`: sample with a texture's own. Do not read components of a `let` bound to a constant vector there: use `var`.
+there is no `linear_sampler`: sample with a texture's own. Never store to a vector's component picked at run time (`v[i] = x`): DirectX 12's older compiler refuses it; use `select`. Do not read components of a `let` bound to a constant vector there: use `var`.
 
 ## Release checklist
 
@@ -87,5 +87,5 @@ there is no `linear_sampler`: sample with a texture's own. Do not read component
 
 ## Not tested yet
 
-The last build of 1.1.0 in the game: Ultra's bounced light was looked at a few changes earlier, RT's not at all. Also, since 1.0.0: Ultra and RT on a strong graphics card, Super Ultra on any RTX card, HDR displays, resource packs with their own water, natural caves on foot, and any
+1.1.1 has not been in the game at all: its speed was judged by the AMD compiler's own count, its colours in a small drawn scene, and its fixes by reading. RT's bounced light has never been seen. Also, since 1.0.0: Ultra and RT on a strong graphics card, DirectX 12, Super Ultra on any RTX card, HDR displays, resource packs with their own water, natural caves on foot, and any
 machine other than the laptop described in [Performance](PERFORMANCE.md).

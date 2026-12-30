@@ -65,7 +65,7 @@ fn mirror_share(cosine: f32) -> f32 {
 
 // 1 while the view is the open Overworld's, 0 in water, lava, powder snow, blindness, darkness and other dimensions.
 fn open_air() -> bool {
-    return frame.dimension == 0 && frame.eye_in == 0u && frame.blindness <= 0.0 && frame.darkness <= 0.0;
+    return frame.dimension == 0 && frame.eye_in == 0u && frame.blindness <= 0.0 && frame.darkness_factor <= 0.0; // `darkness` beats, this holds
 }
 
 // The clouds' place and drift. The noise repeats every CLOUD_TILE blocks, and the wind carries it a whole number of
@@ -84,6 +84,11 @@ fn cloud_camera() -> vec3<f32> {
     return vec3<f32>(p.x, frame.camera_position.y, p.y);
 }
 
+// What lights the clouds: the sun until it stands well below the horizon, then the moon.
+fn cloud_light() -> vec3<f32> {
+    return select(frame.moon_direction, frame.sun_direction, frame.sun_direction.y > -0.09);
+}
+
 // How far the sun's path leans from straight overhead, in degrees: `sun_path_rotation` in pack.toml.
 const SUN_TILT: f32 = 25.0;
 
@@ -91,7 +96,8 @@ const SUN_TILT: f32 = 25.0;
 fn face_shade(n: vec3<f32>) -> f32 {
     let m = abs(n);
     if m.y >= m.x && m.y >= m.z {
-        return select(0.2176, 1.0, n.y > 0.0);
+        // The Nether's ceilings are nearly as light as its floors.
+        return select(select(0.2176, 0.7931, frame.dimension == -1), 1.0, n.y > 0.0);
     }
     return select(0.3250, 0.6121, m.z > m.x);
 }

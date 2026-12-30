@@ -34,7 +34,7 @@ fn cloud_texel(at: vec2<u32>, eye: vec3<f32>) -> u32 {
     // Low over the horizon a ray stays in the layer for thousands of blocks: past some hundred it is hidden anyway.
     let length_in = min(CLOUD_THICK / d.y, 700.0);
     let stride = length_in / f32(STEPS);
-    let light = normalize(vec3<f32>(frame.light_direction.x, max(frame.light_direction.y, 0.12), frame.light_direction.z));
+    let light = normalize(vec3<f32>(cloud_light().x, max(cloud_light().y, 0.12), cloud_light().z));
     var t = first + stride * hash12(vec2<f32>(at));
     var clear = 1.0;
     var sun = 0.0;
@@ -79,8 +79,11 @@ fn cloud_texel(at: vec2<u32>, eye: vec3<f32>) -> u32 {
     return pack4x8unorm(vec4<f32>(smoothstep(0.03, 0.5, whole) * whole, sun / whole, air / whole, sat1(first / 5200.0)));
 }
 
+override clouds_on: u32 = 1u;
+
 fn compute(input: ComputeInput) {
-    if !input.in_bounds {
+    // Nobody looks at them with other clouds or none, nor in the Nether and the End.
+    if !input.in_bounds || clouds_on != 1u || frame.dimension != 0 {
         return;
     }
     let part = frame.frame_index & 15u;

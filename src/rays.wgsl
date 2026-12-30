@@ -14,11 +14,9 @@ fn trace_sun(position: vec3<f32>, normal: vec3<f32>, lift: f32) -> f32 {
     return select(1.0, 0.0, trace_any_layers(start, way, 160.0, select(RAY_SOLID, RAY_SOLID | RAY_ENTITY, mob_shadows)));
 }
 
-//#if super
 var<private> plain_light: vec3<f32>; // the Nether's and the End's own light, for what a mirror shows there
-//#end
 
-// What the water mirrors in direction `way`: rgb its light, a whether anything is there.
+// What a mirror shows in direction `way`: rgb its light, a whether anything is there.
 fn trace_mirror(position: vec3<f32>, way: vec3<f32>) -> vec4<f32> {
     let hit = trace_layers(position + vec3<f32>(0.0, 0.01, 0.0), way, 192.0, RAY_SOLID | RAY_ENTITY);
     if hit.distance < 0.0 {
@@ -28,27 +26,43 @@ fn trace_mirror(position: vec3<f32>, way: vec3<f32>) -> vec4<f32> {
     if hit.emission > 0.0 {
         return vec4<f32>(fogged(hit.albedo.rgb * (0.4 + 1.6 * hit.emission), hit.position, hit.light.y), 1.0);
     }
+    // Crossed plants are lit as if from above, as in material.wgsl.
+    let m = abs(hit.normal);
+    let plant = !hit.entity && max(m.x, max(m.y, m.z)) < 0.9;
+    let normal = select(hit.normal, vec3<f32>(0.0, 1.0, 0.0), plant);
+    let facing = select(max(dot(normal, frame.light_direction), 0.0), 0.30 + 0.55 * sat1(frame.light_direction.y), plant);
     let level = light_curve(hit.light);
-    var l: Lit;
-    l.around = (land_sky() + land_beam() * 0.085) * pow(level.y, 1.25) + vec3<f32>(1.36, 0.94, 0.52) * (lamp_strength(level.x) * lamp_light) + vec3<f32>(0.01);
-//#if super
     let there = hit.position + hit.normal * 0.02;
+    var l: Lit;
+//#if super
     let lamp = lamp_color(vec3<f32>(0.0), there + hit.normal * 0.5) * (lamp_strength(level.x) * 0.87 * lamp_light);
     l.around = land_sky() * pow(level.y, 1.25) + lamp + vec3<f32>(0.01);
+//#else
+    let lamp = vec3<f32>(1.36, 0.94, 0.52) * (lamp_strength(level.x) * lamp_light);
+    l.around = (land_sky() + land_beam() * 0.085) * pow(level.y, 1.25) + lamp + vec3<f32>(0.01);
+//#end
     if frame.dimension != 0 {
         // As `light_at` does it, with the light vanilla has where the mirror is.
-        let plain = other_light(plain_light, hit.position, hit.normal);
+        let plain = other_light(plain_light, hit.position, normal);
         l.around = mix(plain, max(plain * 0.45, lamp), smoothstep(0.0, 0.6, level.x) * 0.75);
     }
-    l.around += bounced(there, hit.normal).rgb * bounce_light;
-    let facing = dot(hit.normal, frame.light_direction);
+//#if super
+    l.around += bounced(there, normal).rgb * bounce_light;
     if facing > 0.0 && hit.light.y > 0.05 && frame.dimension == 0 {
-        l.beam = land_beam() * (facing * select(1.0, 0.0, trace_any(there, frame.light_direction, 160.0)));
+        l.beam = land_beam() * facing;
+        if shadows {
+            l.beam *= select(1.0, 0.0, trace_any(there, frame.light_direction, 160.0));
+        }
     }
 //#else
-    l.beam = land_beam() * (max(dot(hit.normal, frame.light_direction), 0.0) * smoothstep(0.86, 0.97, hit.light.y));
+    if facing > 0.0 && hit.light.y > 0.02 && frame.dimension == 0 {
+        l.beam = land_beam() * (facing * map_visibility(hit.position, normal, hit.light.y));
+    }
 //#end
-    return vec4<f32>(fogged(shine(base, hit.normal, l), hit.position, hit.light.y), 1.0);
+    if frame.dimension == 0 {
+        l.around = max(l.around, vec3<f32>(0.62, 0.66, 0.72) * frame.night_vision);
+    }
+    return vec4<f32>(fogged(shine(base, normal, l), hit.position, hit.light.y), 1.0);
 }
 
 //#if super

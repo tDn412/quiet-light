@@ -16,7 +16,7 @@ fn end_lights(d: vec3<f32>) -> vec3<f32> {
 
 // The picture with that sky under it. What glass and particles laid over Minecraft's flat colour stays on top.
 fn with_other_sky(c: vec3<f32>, uv: vec2<f32>, depth: f32) -> vec3<f32> {
-    if depth > 0.0 || !is_other() || frame.eye_in != 0u || frame.blindness > 0.0 || frame.darkness > 0.0 {
+    if depth > 0.0 || !is_other() || frame.eye_in != 0u || frame.blindness > 0.0 || frame.darkness_factor > 0.0 {
         return c;
     }
     let d = normalize(view_position(uv, 1e-5));

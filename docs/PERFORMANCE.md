@@ -67,6 +67,9 @@ through stained glass 0.4. To get most of the time back: **Relief → 0**, **Sha
 the median: at a 40 fps cap the longest was 25.5 ms for Lite and 26.6 ms for Quiet Light; Ultra and RT, capped at 25,
 ran at an even 50 ms a frame.
 
+**1.1.1 against 1.1.0, not measured in the game.** What Mesa's AMD compiler reckons a pixel costs on ordinary sunlit ground: blocks 8% less in
+Quiet Light and 5% in Ultra, Quiet Light's last pass 19% less on most of the picture. A real frame gains less than that.
+
 ## Lessons for changing the pack
 
 What helped:
@@ -77,6 +80,8 @@ What helped:
   sprite, at each pixel.
 - **Skip work whose result is nothing**: no glint away from the sun.
 - **Merge passes.** Each full-screen pass reads and writes the whole picture once more.
+
+- **Turn a point by a fixed angle** (`next_turn`) instead of a sine and a cosine for every sample.
 
 What costs more than it seems:
 

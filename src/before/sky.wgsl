@@ -125,7 +125,7 @@ fn compute(input: ComputeInput) {
             case 2u: {
                 let s = frame.sun_direction.y;
                 let sun = pow(sunlight_through_air(max(s + 0.05, 0.0)), vec3<f32>(0.75)) * vec3<f32>(1.36, 1.26, 1.13) * smoothstep(-0.09, 0.06, s);
-                let moon = vec3<f32>(0.060, 0.085, 0.140) * smoothstep(0.0, 0.2, frame.moon_direction.y);
+                let moon = vec3<f32>(0.060, 0.085, 0.140) * smoothstep(0.09, 0.25, frame.moon_direction.y);
                 c = vec4<f32>((sun + moon) * (1.0 - 0.80 * frame.rain), 1.0);
             }
             case 3u: { c = vec4<f32>(sky_light() * mix(vec3<f32>(0.92, 0.92, 0.98), vec3<f32>(0.44), frame.rain * (0.6 + 0.4 * frame.thunder)), 1.0); }

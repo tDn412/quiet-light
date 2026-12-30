@@ -23,8 +23,8 @@ fn compute(input: ComputeInput) {
     let old = (frame.frame_index & 1u) * 262144u;
     var most = vec3<f32>(0.0);
     for (var i = 0; i < 6; i++) {
-        var d = vec3<i32>(0);
-        d[i / 2] = 1 - 2 * (i & 1);
+        // No store to a component picked at run time: DirectX's older compiler refuses it.
+        let d = select(vec3<i32>(0), vec3<i32>(1 - 2 * (i & 1)), vec3<i32>(0, 1, 2) == vec3<i32>(i / 2));
         let q = w + d;
         if all(q >= first) && all(q < first + vec3<i32>(WIDE)) {
             most = max(most, unfold(lamps[old + slot(q)]));

@@ -33,6 +33,7 @@ override shadows: bool = true;
 override coloured_glass: bool = true;
 const SUN_GAIN: f32 = 1.7;
 const STEPS: i32 = 44; // the most blocks a ray passes through
+var<private> under_clouds: f32 = 1.0; // how much of the beam the clouds let through here
 
 // What stops a ray: anything but air, water, listed plants, small lamps, glass and the like (ids 2 to 29 and, for stained glass, from 100 in pack.toml).
 fn stops(b: GridBlock) -> bool {
@@ -89,9 +90,11 @@ fn met(start: vec3<f32>, way: vec3<f32>, outside: f32) -> vec4<f32> {
     var last = 0u;
     for (var i = 0; i < STEPS; i++) {
         axis = select(select(2, 1, next.y < next.z), select(2, 0, next.x < next.z), next.x < next.y);
-        gone = next[axis];
-        next[axis] += each[axis];
-        cell[axis] += forward[axis];
+        // No store to a component picked at run time: DirectX's older compiler refuses it.
+        let pick = vec3<i32>(0, 1, 2) == vec3<i32>(axis);
+        gone = min(next.x, min(next.y, next.z));
+        next += select(vec3<f32>(0.0), each, pick);
+        cell += select(vec3<i32>(0), forward, pick);
         b = block_at(cell);
         if stops(b) {
             found = true;
@@ -113,8 +116,7 @@ fn met(start: vec3<f32>, way: vec3<f32>, outside: f32) -> vec4<f32> {
     if b.fluid == BLOCK_FLUID_LAVA {
         return vec4<f32>(through * vec3<f32>(1.0, 0.36, 0.07) * 1.3, 0.0);
     }
-    var normal = vec3<f32>(0.0);
-    normal[axis] = -f32(forward[axis]);
+    let normal = select(vec3<f32>(0.0), -vec3<f32>(forward), vec3<i32>(0, 1, 2) == vec3<i32>(axis));
     let there = start + way * gone;
     let w = frame.camera_block + vec3<i32>(floor(there + frame.camera_fraction - normal * 0.5));
     let front = w + vec3<i32>(normal);
@@ -149,7 +151,7 @@ fn met(start: vec3<f32>, way: vec3<f32>, outside: f32) -> vec4<f32> {
     }
     on += land_sky() * ((1.0 - TRACED_SKY) * pow(open, 1.25));
     let facing = dot(normal, frame.light_direction);
-    let beam = land_beam();
+    let beam = land_beam() * under_clouds;
     if facing > 0.0 && beam.g > 0.0005 {
         on += beam * (SUN_GAIN * facing) * beam_at(there, normal, open);
     }
@@ -187,6 +189,8 @@ fn compute(input: ComputeInput) {
 //#else
     // The light fades out 46 blocks away (gi.wgsl). A few more are worked out ahead of a walker, the rest would never show.
     if any(abs(w.xz - frame.camera_block.xz) > vec2<i32>(54)) {
+        // Forgotten, or the light of hours ago would show on the way back.
+        probes[probe_slot(w) + 6u] = 0u;
         return;
     }
 //#end
@@ -223,7 +227,7 @@ fn compute(input: ComputeInput) {
     var face: array<vec3<f32>, 6>;
 //#if super
     let overworld = frame.dimension == 0;
-    let beam = land_beam();
+    let beam = land_beam() * cloud_shade(start);
     let sky = land_sky();
 //#end
     var lost = 0u;
@@ -234,13 +238,24 @@ fn compute(input: ComputeInput) {
     for (var i = 0; i < 7; i++) {
         var q = w;
         if i > 0 {
-            q[(i - 1) / 2] += 1 - 2 * ((i - 1) & 1);
+            q += select(vec3<i32>(0), vec3<i32>(1 - 2 * ((i - 1) & 1)), vec3<i32>(0, 1, 2) == vec3<i32>((i - 1) / 2));
         }
         let here = seen_slot(q);
         if seen[here + 3u] == probe_place(q) {
             outside = smoothstep(0.0, 0.2, unpack4x8unorm(seen[here + 4u]).y);
             break;
         }
+    }
+//#end
+//#if super
+    let dark = false;
+//#else
+    under_clouds = cloud_shade(start);
+    // Taken for a cave until somebody looked: what was gathered in the dark must not fade out slowly.
+    let dark = outside < 0.5;
+    if !dark && (was_open & 0x10000u) != 0u {
+        times = 0u;
+        was_open = 0u;
     }
 //#end
     // Neighbours are at different turns, so what one turn sees more of evens out between them.
@@ -321,5 +336,5 @@ fn compute(input: ComputeInput) {
     // 0 to 64 of the 64 rays that go up in a round.
     let so_far = select(was_open & 255u, 0u, n == 0u) + lost;
     let last = select((was_open >> 8u) & 255u, so_far, n == 7u || times < 8u);
-    probes[slot + 7u] = select(times + 1u, 64u + ((times + 1u) & 7u), times >= 71u) | (so_far << 8u) | (last << 16u);
+    probes[slot + 7u] = select(times + 1u, 64u + ((times + 1u) & 7u), times >= 71u) | (so_far << 8u) | (last << 16u) | select(0u, 0x1000000u, dark);
 }

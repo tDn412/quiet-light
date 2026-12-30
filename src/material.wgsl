@@ -120,7 +120,7 @@ fn material(input: MaterialInput) -> Surface {
     // Rays meet a leaf where it hangs without wind: start farther off than the wind moves it.
     let lift = face * select(0.0, 0.07, leaf);
     if shadows && frame.has_ray_tracing == 1u && frame.dimension == 0 && input.light.y > 0.02 && (soft || dot(face, frame.light_direction) > 0.0)
-        && length(input.position) < min(frame.ray_distance, 128.0) && beam_color().g > 0.0005 {
+        && length(input.position) < 0.95 * min(frame.ray_distance, 128.0) && beam_color().g > 0.0005 {
         sun_seen = trace_sun(input.position + lift, face, select(select(0.0, 0.08, soft), 0.6, up));
     }
 //#if super
@@ -129,7 +129,7 @@ fn material(input: MaterialInput) -> Surface {
     }
 //#end
 //#end
-//#if super
+//#if rt
     plain_light = input.lightmap * 1.3;
 //#end
     if input.fluid == 1u && water_waves > 0.0 && input.normal.y > 0.7 && frame.eye_in == 0u {

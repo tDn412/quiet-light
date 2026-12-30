@@ -40,7 +40,7 @@ fn other_light(plain: vec3<f32>, position: vec3<f32>, normal: vec3<f32>) -> vec3
 fn other_sky(d: vec3<f32>) -> vec3<f32> {
     if frame.dimension == -1 {
         let hue = biome_hue();
-        let low = smoothstep(0.45, -0.60, d.y);
+        let low = 1.0 - smoothstep(-0.60, 0.45, d.y);
         return hue * hue * mix(0.030, 0.085, low) + vec3<f32>(0.34, 0.085, 0.014) * (low * low * heat_at(frame.camera_position.y));
     }
     let level = exp(-sq(d.y * 2.6));

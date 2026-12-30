@@ -57,6 +57,7 @@ fn sky(input: SkyInput) -> vec4<f32> {
         let high = high_clouds(d);
         c = mix(c, high.rgb, high.a);
     }
+    let behind = c;
     let clear = (1.0 - frame.rain) * smoothstep(-0.02, 0.03, d.y);
     if cover.a < 0.99 && clear > 0.0 {
         let night = 1.0 - smoothstep(-0.20, -0.02, frame.sun_direction.y);
@@ -73,7 +74,9 @@ fn sky(input: SkyInput) -> vec4<f32> {
         let near_moon = dot(d, frame.moon_direction);
         if near_moon > 0.99 && night > 0.0 {
             let m = moon_light(d, frame.moon_direction);
-            c = mix(c, m.rgb + c * 0.5, m.a * night * clear) + vec3<f32>(0.10, 0.13, 0.19) * pow(near_moon, 700.0) * night * clear;
+            // No star shines through its disc, and a new moon has no halo.
+            let full = 0.5 + 0.5 * cos(f32(frame.moon_phase) * PI / 4.0);
+            c = mix(c, m.rgb + behind * 0.5, m.a * night * clear) + vec3<f32>(0.10, 0.13, 0.19) * pow(near_moon, 700.0) * full * night * clear;
         }
     }
     c = mix(c, cover.rgb, cover.a);

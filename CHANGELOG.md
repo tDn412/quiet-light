@@ -9,6 +9,14 @@ Released: 0.1.0, 1.0.0 and 1.1.0. The versions between the first two were steps 
 - **Rain is moodier**: darker clouds with a pale rim, quieter colours, slate water.
 - **Dusk**: rose light in the shade and on the clouds, and a clear deep blue overhead once the sun has gone.
 - Relief on blocks ends 15 blocks away instead of 18.
+- Fixed in RT: water mirrored shaded land in full sun, lost the far shore, and lit plants too brightly; shadows ended in a hard line 128
+  blocks away; your own shadow was missing in first person; mirrors in the End and under Night Vision had the wrong light.
+- Fixed in Ultra and RT: code that DirectX 12's older compiler may refuse; old light shown on the way back to a place; a bright disc around you with
+  Bounced light above 1; the light on your hand jumping with you; land staying dark for a second when you leave a cave.
+- Fixed everywhere: clouds and their shadows no longer jump at sunset, at great heights and over the horizon; the Darkness effect no
+  longer flashes the sky in; the Nether's ceilings keep their texture; no stars through the moon; no glow around a new moon; no sudden
+  northern lights after a teleport; leaves stay calm far from the world's origin; the light on a lake's bottom stays put with Water clarity.
+- Clouds cost nothing when they are turned off, nor in the Nether and the End.
 
 ## 1.1.0 (2026-12-30)
 

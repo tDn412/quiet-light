@@ -33,7 +33,7 @@ def run(code, data, constants):
 
 HEAD = '''
 struct Frame { sun_direction: vec3<f32>, rain: f32, moon_direction: vec3<f32>, thunder: f32, light_direction: vec3<f32>,
-    dimension: i32, eye_in: u32, blindness: f32, darkness: f32, time: f32, camera_block: vec3<i32>, camera_fraction: vec3<f32>, camera_position: vec3<f32>, eye_light_smooth: vec2<f32> };
+    dimension: i32, eye_in: u32, blindness: f32, darkness: f32, time: f32, camera_block: vec3<i32>, camera_fraction: vec3<f32>, camera_position: vec3<f32>, eye_light_smooth: vec2<f32>, darkness_factor: f32 };
 var<private> frame: Frame;
 @group(0) @binding(0) var<storage, read> given: array<vec4<f32>>;
 @group(0) @binding(1) var<storage, read_write> made: array<vec4<f32>>;

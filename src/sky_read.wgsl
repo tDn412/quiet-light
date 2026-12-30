@@ -94,7 +94,7 @@ fn clouds_toward(d: vec3<f32>) -> vec4<f32> {
     }
     // Weighed by how much cloud each texel holds: an empty neighbour has no light to add.
     let lit = (t00.yzw * (w.x * t00.x) + t10.yzw * (w.y * t10.x) + t01.yzw * (w.z * t01.x) + t11.yzw * (w.w * t11.x)) / whole;
-    let toward = max(dot(d, frame.light_direction), 0.0);
+    let toward = max(dot(d, cloud_light()), 0.0);
     // Thin edges shine when the light stands behind them.
     let rim = 1.0 + 2.2 * pow(toward, 14.0) * (1.0 - whole * 0.7) + 0.35 * toward * toward;
     let sun = textureLoad(skymap, vec2<i32>(2, 258), 0).rgb;
@@ -102,12 +102,30 @@ fn clouds_toward(d: vec3<f32>) -> vec4<f32> {
     let c = sun * (lit.x * rim) + air * lit.y;
     // Far clouds take the colour of the air before them.
     let far = smoothstep(0.12, 0.95, lit.z);
-    let thin = smoothstep(10.0, 60.0, rise);
+    // Gone before the camera is so high that before/clouds.wgsl draws none, and toward the horizon, where the picture ends.
+    let thin = smoothstep(46.0, 80.0, rise) * smoothstep(0.03, 0.09, d.y);
     return vec4<f32>(mix(c, sky_color(d), far * 0.85), whole * thin * (1.0 - far * far));
 }
 fn round_near(x: f32) -> f32 {
     return floor(x + 0.5);
 }
+
+//#if standard ultra rt
+override cloud_shadows: bool = true;
+// How much of the beam the clouds overhead let through.
+fn cloud_shade(position: vec3<f32>) -> f32 {
+    if !cloud_shadows || clouds_on != 1u || frame.light_direction.y < 0.08 {
+        return 1.0;
+    }
+    let eye = cloud_camera();
+    let rise = CLOUD_BASE + 20.0 - eye.y - position.y;
+    let p = eye.xz + position.xz + frame.light_direction.xz * (rise / frame.light_direction.y);
+    let cover = mix(cloud_cover, 1.0, frame.rain * 0.9);
+    let g = textureSampleLevel(land, land_sampler, p / CLOUD_TILE, 0.0).r;
+    // By a low light the shade would race over the land: it fades out before that.
+    return 1.0 - 0.48 * smoothstep(1.0 - cover + 0.10, 1.0 - cover + 0.34, g) * smoothstep(0.08, 0.20, frame.light_direction.y);
+}
+//#end
 
 // The sky with its clouds, for what mirrors it.
 fn sky_and_clouds(d: vec3<f32>) -> vec3<f32> {
@@ -135,7 +153,7 @@ fn murk() -> vec3<f32> {
     }
     let light = (luma(sky_light()) + 0.35 * luma(beam_color())) * (0.12 + 0.88 * smoothstep(0.0, 0.85, frame.eye_light_smooth.y));
     let c = vec3<f32>(0.012, 0.150, 0.225) * light + vec3<f32>(0.0004, 0.0016, 0.0030) + vec3<f32>(0.008, 0.070, 0.100) * frame.night_vision;
-    return mix(c, vanilla, max(frame.blindness, frame.darkness));
+    return mix(c, vanilla, max(frame.blindness, frame.darkness_factor));
 }
 
 // Fog over a lit colour at a camera-relative point that gets `open` of the sky's light.
@@ -173,7 +191,7 @@ fn other_haze(color: vec3<f32>, position: vec3<f32>, amount: f32) -> vec3<f32> {
 
 fn fogged(color: vec3<f32>, position: vec3<f32>, open: f32) -> vec3<f32> {
     let amount = vanilla_fog(position);
-    if is_other() && frame.eye_in == 0u && frame.blindness <= 0.0 && frame.darkness <= 0.0 {
+    if is_other() && frame.eye_in == 0u && frame.blindness <= 0.0 && frame.darkness_factor <= 0.0 {
         return other_haze(color, position, amount);
     }
     if !open_air() {

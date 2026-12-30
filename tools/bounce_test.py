@@ -17,12 +17,12 @@ probes, n = re.subn(r'fn beam_at\(.*?\n}\n', '''fn beam_at(there: vec3<f32>, nor
 ''', probes, flags=re.S)
 assert n == 1, 'beam_at not found'
 # The processor is slow: only the cells near the camera, where the checks look.
-probes, n = re.subn(r'vec2<i32>\(54\)', 'vec2<i32>(28)', probes)
+probes, n = re.subn(r'vec2<i32>\(54\)', 'vec2<i32>(20)', probes)
 assert n == 1, 'reach not found'
 SKY, BEAM, TRACED = np.array([.4, .5, .7]), np.array([2.4, 2.1, 1.6]), float(re.search(r'TRACED_SKY: f32 = ([\d.]+)', gi).group(1))
 CODE = '''
 struct Frame { light_direction: vec3<f32>, frame_index: u32, eye_light_smooth: vec2<f32>, shadow_center_texel: f32, shadow_distance: f32,
-    camera_block: vec3<i32>, dimension: i32, camera_fraction: vec3<f32>, shadow_distortion: f32, camera_position: vec3<f32>, has_shadow: u32, time: f32, eye_in: u32, blindness: f32, darkness: f32 };
+    camera_block: vec3<i32>, dimension: i32, camera_fraction: vec3<f32>, shadow_distortion: f32, camera_position: vec3<f32>, has_shadow: u32, time: f32, eye_in: u32, blindness: f32, darkness: f32, darkness_factor: f32, moon_direction: vec3<f32>, sun_direction: vec3<f32> };
 struct Given { block: vec4<i32>, corner: vec4<f32>, light: vec4<f32> };
 struct ComputeInput { cell: vec3<u32>, local: u32, size: vec3<u32>, in_bounds: bool };
 struct GridBlock { material: u32, fluid: u32, fluid_level: u32, filled: bool };
@@ -42,6 +42,7 @@ fn block_at(cell: vec3<i32>) -> GridBlock {
 }
 fn land_sky() -> vec3<f32> { return vec3<f32>(%s); }
 fn land_beam() -> vec3<f32> { return vec3<f32>(%s); }
+fn cloud_shade(position: vec3<f32>) -> f32 { return 1.0; }
 ''' % (', '.join(map(str, SKY)), ', '.join(map(str, BEAM))) + read('common.wgsl') + gi + probes + '''
 @compute @workgroup_size(4, 4, 4) fn main(@builtin(global_invocation_id) g: vec3<u32>) {
     frame.camera_block = given.block.xyz; frame.frame_index = u32(given.block.w); frame.camera_fraction = vec3<f32>(0.3, 0.6, 0.8);
@@ -148,4 +149,6 @@ for x in range(1025, 1056, 3):
         if p is not None:
             worst, count = max(worst, np.abs(p - q).max() / SKY.max()), count + 1
 check('walking about leaves the light of a place alone', count > 20 and worst < .03, f'{count} places, worst {worst:.3f}')
+# What lies past the reach is forgotten, not kept for the way back.
+check('a place left behind is forgotten', a.at(985, 67, -1000) is None and World(steps).walk(CAM, 1).at(990, 67, -1000) is not None)
 sys.exit(bool(bad))

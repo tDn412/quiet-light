@@ -139,11 +139,11 @@ fn water(input: MaterialInput) -> vec4<f32> {
         spot = bent_spot;
         thick = bent_thick * stretch;
     }
+    let floor_at = input.position + view * min(thick, 80.0);
     thick = min(thick, 80.0) / max(water_clarity, 0.2);
     // Water swallows red first, then green: shallows go turquoise, depths blue.
     let clear = exp(-thick * (vec3<f32>(0.36, 0.075, 0.050) + 0.05 * (vec3<f32>(1.0) - biome)));
     var below = textureLoad(opaque_color, spot, 0).rgb;
-    let floor_at = input.position + view * thick;
     if thick < 24.0 && l.beam.g > 0.01 {
         // The height leans in, or a wall under water would show stripes.
         let p = floor_at.xz + (floor_at.y + frame.camera_position.y) * vec2<f32>(0.62, 0.47) + vec2<f32>(vec2<i32>(frame.camera_block.x, frame.camera_block.z) & vec2<i32>(4095)) + frame.camera_fraction.xz;
@@ -182,10 +182,8 @@ fn water(input: MaterialInput) -> vec4<f32> {
         var met = vec4<f32>(0.0);
 //#if rt
         if frame.has_ray_tracing == 1u {
+            // The rays' world ends some 130 blocks away: a ray that meets nothing leaves the sky and the far land of the level mirror.
             met = trace_mirror(input.position, r);
-            if met.a == 0.0 && input.light.y > 0.5 {
-                shown = sky_and_clouds(r);
-            }
         } else {
             met = screen_mirror(input.position, r);
         }
