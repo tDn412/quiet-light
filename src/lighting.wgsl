@@ -149,7 +149,7 @@ fn cloud_shade(position: vec3<f32>) -> f32 {
     let p = eye.xz + position.xz + frame.light_direction.xz * (rise / frame.light_direction.y);
     let cover = mix(cloud_cover, 1.0, frame.rain * 0.9);
     let g = textureSampleLevel(land, land_sampler, p / CLOUD_TILE, 0.0).r;
-    return 1.0 - 0.62 * smoothstep(1.0 - cover + 0.10, 1.0 - cover + 0.34, g);
+    return 1.0 - 0.48 * smoothstep(1.0 - cover + 0.10, 1.0 - cover + 0.34, g);
 }
 //#end
 
