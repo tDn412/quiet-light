@@ -56,6 +56,8 @@ What costs more than it seems:
   1.5 ms, even when an option means the code never runs. Lite is built without the names.
 - **`block_light_color`** stops a frame at every 16-block step while Horizon rebuilds its grid. Ultra spreads lamp colours itself,
   from `block_at`, whose grid is built off the drawing thread.
+- **Long `[[materials]]` lists with a `[vertex]` stage that reads `input.material`.** Horizon compares the sprite of every corner with every
+  name. Measured with the old 0.8.0 code on an RX 5700 XT at 1920x1080: 90 names took 0.35 ms a frame, 41 took 0.1.
 - **A `[vertex]` stage** turns off Horizon's shadow cache for the pack, even with Wind at 0.
 - **`tint`, `shade` and `ao`** make the world load again and take more memory. `shaded_tint` does not.
 
