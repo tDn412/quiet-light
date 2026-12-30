@@ -17,14 +17,14 @@ fn post(input: PostInput) -> vec4<f32> {
     }
     c = max(c, vec3<f32>(0.0));
     if contact_darkness > 0.0 && input.depth > 0.0 {
-        // Half size, in a pattern of four by four: all sixteen, but only those on this pixel's own surface.
+        // Quarter size, in a pattern of four by four: all sixteen, but only those on this pixel's own surface.
         let size = vec2<i32>(textureDimensions(contact));
         let lo = vec2<i32>(floor(input.uv * vec2<f32>(size) - vec2<f32>(1.5)));
         var sum = 0.0;
         var total = 1e-4;
         for (var i = 0; i < 16; i++) {
             let v = textureLoad(contact, clamp(lo + vec2<i32>(i & 3, i >> 2u), vec2<i32>(0), size - vec2<i32>(1)), 0).rg;
-            let w = max(1.0 - abs(v.g / input.depth - 1.0) * 25.0, 0.0);
+            let w = max(1.0 - abs(v.g / input.depth - 1.0) * 14.0, 0.0);
             sum += v.r * w;
             total += w;
         }

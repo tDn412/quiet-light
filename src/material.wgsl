@@ -69,16 +69,20 @@ fn bumps(input: MaterialInput) -> vec4<f32> {
     if much <= 0.0 {
         return vec4<f32>(input.normal, 0.0);
     }
-    let size = max(block_texture_size(), vec2<f32>(1.0));
+    // Vanilla's texels: Horizon blows every texture up to the largest one's size, so its own size says nothing.
+    let size = vec2<f32>(16.0);
+    let lod = block_texture_lod();
     let at = input.uv * size;
     let to = select(vec2<f32>(-1.0), vec2<f32>(1.0), fract(at) > vec2<f32>(0.5));
     let here = clamp((floor(at) + vec2<f32>(0.5)) / size, vec2<f32>(0.0), vec2<f32>(1.0));
     let last = vec2<f32>(1.0) - vec2<f32>(0.5) / size;
     let beside = clamp(here + to / size, vec2<f32>(0.5) / size, last);
-    let own = sqrt(luma(input.albedo.rgb));
-    let x = sqrt(luma(block_texture_level(vec2<f32>(beside.x, here.y), 0.0).rgb));
-    let y = sqrt(luma(block_texture_level(vec2<f32>(here.x, beside.y), 0.0).rgb));
-    let lean = clamp((vec2<f32>(x, y) - vec2<f32>(own)) * to * 2.1, vec2<f32>(-0.7), vec2<f32>(0.7)) * much;
+    let own = sqrt(luma(block_texture_level(here, lod).rgb));
+    let x = sqrt(luma(block_texture_level(vec2<f32>(beside.x, here.y), lod).rgb));
+    let y = sqrt(luma(block_texture_level(vec2<f32>(here.x, beside.y), lod).rgb));
+    // Flat in the middle of a texel, leaning toward its edges.
+    let slope = smoothstep(vec2<f32>(0.08), vec2<f32>(0.42), abs(fract(at) - vec2<f32>(0.5)));
+    let lean = clamp((vec2<f32>(x, y) - vec2<f32>(own)) * to * slope * 2.0, vec2<f32>(-0.7), vec2<f32>(0.7)) * much;
     let across = input.tangent.xyz;
     let down = cross(input.normal, across) * input.tangent.w;
     return vec4<f32>(normalize(input.normal - across * lean.x - down * lean.y), much);

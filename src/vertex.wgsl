@@ -37,7 +37,8 @@ fn vertex(input: VertexInput) -> vec3<f32> {
         return input.position + vec3<f32>(m.x, 0.4 * (m.x + m.y), m.y);
     }
     if kind == HEAD {
-        let middle = floor(input.position + frame.camera_position) + vec3<f32>(0.5);
+        // The plate reaches a little under its block.
+        let middle = floor(input.position + frame.camera_position + vec3<f32>(0.0, 0.1, 0.0)) + vec3<f32>(0.5);
         let h = wind_at(middle) * wind * calm;
         return input.position + vec3<f32>(h.x, 0.0, h.y) * (0.75 * 0.13);
     }

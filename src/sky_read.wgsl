@@ -116,7 +116,8 @@ fn sky_and_clouds(d: vec3<f32>) -> vec3<f32> {
 //#if standard ultra rt
     if clouds_on == 1u && c.a < 0.95 && d.y > 0.05 && frame.rain < 0.95 {
         // Of the high clouds the waves show the glow, not the streaks.
-        let p = (cloud_camera().xz + d.xz * (2300.0 / d.y)) / CLOUD_TILE;
+        let eye = cloud_camera();
+        let p = (eye.xz + d.xz * ((2600.0 - min(eye.y, 1000.0)) / d.y)) / CLOUD_TILE;
         let much = smoothstep(0.46, 0.92, textureSampleLevel(land, land_sampler, p + vec2<f32>(0.37, 0.11), 0.0).g);
         let lit = textureLoad(skymap, vec2<i32>(8, 258), 0);
         sky = mix(sky, lit.rgb, much * lit.a * 0.5 * smoothstep(0.05, 0.30, d.y) * (1.0 - frame.rain));
@@ -160,11 +161,11 @@ fn fogged(color: vec3<f32>, position: vec3<f32>, open: f32) -> vec3<f32> {
     let away = length(position);
     // Air between here and there, thicker in rain; the far edge of the world fades into it wholly.
     let air = 1.0 - exp(-away * (0.0008 + 0.0022 * frame.rain) * haze);
-    let total = 1.0 - (1.0 - amount * amount) * (1.0 - air) * (1.0 - mist_before(position, away));
+    // In a cave there is no sky in the air, and no mist.
+    let lit = smoothstep(0.0, 0.55, max(open, frame.eye_light_smooth.y));
+    let total = 1.0 - (1.0 - amount * amount) * (1.0 - air) * (1.0 - mist_before(position, away) * lit);
     if total < 0.002 {
         return color;
     }
-    // In a cave there is no sky in the air.
-    let lit = smoothstep(0.0, 0.55, max(open, frame.eye_light_smooth.y));
     return mix(color, sky_color(position / away) * lit, total);
 }
