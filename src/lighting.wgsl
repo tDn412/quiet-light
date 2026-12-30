@@ -159,21 +159,44 @@ fn map_visibility(position: vec3<f32>, normal: vec3<f32>, open: f32) -> f32 {
     return mix(lit, guess, smoothstep(0.75, 0.95, away));
 }
 
+//#if rt
+// How much of the beam the player's own body takes in first person, 0..1. Rays do not meet it, the shadow map holds it:
+// what the map loses between the two ends of the light's way past the body is the body's, whatever else shades the point.
+fn own_shadow(position: vec3<f32>, normal: vec3<f32>, open: f32) -> f32 {
+    let l = frame.light_direction;
+    // Where that way is between the feet and the top of the head, and where it passes them closest.
+    let low = max((-1.7 - position.y) / max(l.y, 0.01), 0.0);
+    let high = (0.3 - position.y) / max(l.y, 0.01);
+    if high <= low {
+        return 0.0;
+    }
+    let flat = max(length(l.xz), 0.01);
+    let middle = -dot(position.xz, l.xz) / (flat * flat);
+    let miss = length(position.xz + l.xz * clamp(middle, low, high));
+    if miss >= 1.0 {
+        return 0.0;
+    }
+    let near = max(low, middle - 0.9 / flat);
+    let past = min(high, middle + 0.9 / flat);
+    let lost = map_visibility(position + l * past, normal, open) - map_visibility(position + l * near, normal, open);
+    return max(lost, 0.0) * (1.0 - smoothstep(0.7, 1.0, miss));
+}
+//#end
+
 // How much of the beam reaches a point, 0..1.
 fn beam_visibility(position: vec3<f32>, normal: vec3<f32>, open: f32) -> f32 {
 //#if rt
     if sun_seen >= 0.0 && shadows {
         // The rays end 128 blocks away: past three quarters of it the map takes over.
         let far = smoothstep(0.75, 0.95, length(position) / max(min(frame.ray_distance, 128.0), 1.0));
-        // Rays do not meet the player's own body in first person, the map holds it: asked where the way to the light passes it.
-        let body = vec3<f32>(0.0, -0.7, 0.0) - position;
-        let along = dot(body, frame.light_direction);
-        let own = frame.first_person == 1u && sun_seen > 0.0 && along > 0.0 && length(body - frame.light_direction * along) < 2.0;
-        if far <= 0.0 && !own {
-            return sun_seen;
+        var seen = sun_seen;
+        if seen > 0.0 && frame.first_person == 1u && frame.has_shadow == 1u {
+            seen *= 1.0 - own_shadow(position, normal, open);
         }
-        let by_map = map_visibility(position, normal, open);
-        return mix(select(sun_seen, min(sun_seen, by_map), own), by_map, far);
+        if far <= 0.0 {
+            return seen;
+        }
+        return mix(seen, map_visibility(position, normal, open), far);
     }
 //#end
     return map_visibility(position, normal, open);

@@ -51,7 +51,9 @@ fn trace_mirror(position: vec3<f32>, way: vec3<f32>) -> vec4<f32> {
     if facing > 0.0 && hit.light.y > 0.05 && frame.dimension == 0 {
         l.beam = land_beam() * facing;
         if shadows {
-            l.beam *= select(1.0, 0.0, trace_any(there, frame.light_direction, 160.0));
+            // From past the plant's own blades, as in trace_sun.
+            let beyond = there + frame.light_direction * select(0.0, 0.6, plant);
+            l.beam *= select(1.0, 0.0, trace_any(beyond, frame.light_direction, 160.0));
         }
     }
 //#else

@@ -235,6 +235,7 @@ fn compute(input: ComputeInput) {
 //#else
     // As seen in this cell or in one beside it; where nobody has looked yet, as where the player is.
     var outside = smoothstep(0.0, 0.3, frame.eye_light_smooth.y);
+    var looked = false;
     for (var i = 0; i < 7; i++) {
         var q = w;
         if i > 0 {
@@ -243,6 +244,7 @@ fn compute(input: ComputeInput) {
         let here = seen_slot(q);
         if seen[here + 3u] == probe_place(q) {
             outside = smoothstep(0.0, 0.2, unpack4x8unorm(seen[here + 4u]).y);
+            looked = true;
             break;
         }
     }
@@ -251,9 +253,10 @@ fn compute(input: ComputeInput) {
     let dark = false;
 //#else
     under_clouds = cloud_shade(start);
-    // Taken for a cave until somebody looked: what was gathered in the dark must not fade out slowly.
-    let dark = outside < 0.5;
-    if !dark && (was_open & 0x10000u) != 0u {
+    // Taken for a cave until somebody looked: what was gathered in the dark must not fade out slowly. Only until then, as
+    // what is seen at the edge of daylight wavers and would start it afresh for ever.
+    let dark = !looked && outside < 0.5;
+    if outside >= 0.5 && (was_open & 0x10000u) != 0u {
         times = 0u;
         was_open = 0u;
     }
