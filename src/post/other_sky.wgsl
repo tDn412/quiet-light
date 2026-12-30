@@ -3,10 +3,13 @@
 // The End's sky: a torn band of violet and teal light, and stars.
 fn end_lights(d: vec3<f32>) -> vec3<f32> {
     let wide = textureSampleLevel(puffs, puffs_sampler, d * 0.23 + vec3<f32>(0.5), 0.0);
-    let fine = textureSampleLevel(puffs, puffs_sampler, d * 0.71 + wide.rgb * 0.18, 0.0);
+    let bent = d + (wide.rgb - vec3<f32>(0.5)) * 0.55;
+    // Drawn out along the band, so that it tears into threads and not into spots.
+    let fine = textureSampleLevel(puffs, puffs_sampler, bent * vec3<f32>(0.30, 1.05, 0.95), 0.0);
+    let threads = textureSampleLevel(puffs, puffs_sampler, bent * vec3<f32>(0.75, 2.9, 2.6) + fine.rgb * 0.12, 0.0);
     let band = exp(-sq(dot(d, vec3<f32>(0.36, 0.66, 0.66)) * 2.3 + (wide.g - 0.5) * 1.3));
-    let much = band * smoothstep(0.25, 0.95, fine.r * 0.6 + wide.r * 0.5);
-    let hue = mix(vec3<f32>(0.34, 0.10, 0.62), vec3<f32>(0.05, 0.42, 0.46), smoothstep(0.35, 0.70, fine.g));
+    let much = band * smoothstep(0.30, 1.05, fine.r * 0.55 + wide.r * 0.35 + threads.r * 0.30);
+    let hue = mix(vec3<f32>(0.34, 0.10, 0.62), vec3<f32>(0.06, 0.34, 0.46), smoothstep(0.30, 0.85, fine.g * 0.7 + threads.g * 0.3) * 0.85);
     let flash = frame.end_flash * pow(max(dot(d, frame.end_flash_direction), 0.0), 8.0);
     return vec3<f32>(0.30, 0.18, 0.50) * flash + hue * (much * 0.55) + star_light(d) * (0.7 * stars);
 }

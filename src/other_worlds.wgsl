@@ -44,5 +44,5 @@ fn other_sky(d: vec3<f32>) -> vec3<f32> {
         return hue * hue * mix(0.030, 0.085, low) + vec3<f32>(0.34, 0.085, 0.014) * (low * low * heat_at(frame.camera_position.y));
     }
     let level = exp(-sq(d.y * 2.6));
-    return vec3<f32>(0.010, 0.006, 0.024) + vec3<f32>(0.060, 0.030, 0.105) * level;
+    return vec3<f32>(0.006, 0.004, 0.017) + vec3<f32>(0.036, 0.017, 0.068) * level;
 }
