@@ -160,7 +160,7 @@ fn material(input: MaterialInput) -> Surface {
 //#if super
 //#else
 //#if ultra rt
-    if bounce_light > 0.0 && !input.translucent {
+    if bounce_light > 0.0 && !input.translucent && frame.dimension == 0 {
         noted(input, base, axis);
     }
 //#end

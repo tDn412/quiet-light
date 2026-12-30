@@ -130,13 +130,11 @@ fn met(start: vec3<f32>, way: vec3<f32>, outside: f32) -> vec4<f32> {
     if known && probes[at] != PROBE_NONE {
         on += spread_out(probes[at + u32(axis) * 2u + select(1u, 0u, forward[axis] < 0)]);
     }
-    if frame.dimension == 0 {
-        on += land_sky() * ((1.0 - TRACED_SKY) * pow(open, 1.25));
-        let facing = dot(normal, frame.light_direction);
-        let beam = land_beam();
-        if facing > 0.0 && beam.g > 0.0005 {
-            on += beam * (SUN_GAIN * facing) * beam_at(there, normal, open);
-        }
+    on += land_sky() * ((1.0 - TRACED_SKY) * pow(open, 1.25));
+    let facing = dot(normal, frame.light_direction);
+    let beam = land_beam();
+    if facing > 0.0 && beam.g > 0.0005 {
+        on += beam * (SUN_GAIN * facing) * beam_at(there, normal, open);
     }
     return vec4<f32>(clamp(colour * on, vec3<f32>(0.0), vec3<f32>(8.0)), 0.0);
 }
@@ -159,7 +157,8 @@ fn compute(input: ComputeInput) {
         return;
     }
 //#else
-    if !input.in_bounds || block_grid.w == 0.0 {
+    // Elsewhere there is no sun, and lava's own glow did not show for what it cost.
+    if !input.in_bounds || block_grid.w == 0.0 || frame.dimension != 0 {
         return;
     }
 //#end
@@ -206,13 +205,10 @@ fn compute(input: ComputeInput) {
     var lost = 0u;
 //#if super
 //#else
-    var outside = 0.0;
-    if frame.dimension == 0 {
-        let here = seen_slot(w);
-        outside = smoothstep(0.0, 0.3, frame.eye_light_smooth.y);
-        if seen[here] == (place | SEEN_AIR) {
-            outside = smoothstep(0.0, 0.2, unpack4x8unorm(seen[here + 1u]).y);
-        }
+    let here = seen_slot(w);
+    var outside = smoothstep(0.0, 0.3, frame.eye_light_smooth.y);
+    if seen[here] == (place | SEEN_AIR) {
+        outside = smoothstep(0.0, 0.2, unpack4x8unorm(seen[here + 1u]).y);
     }
 //#end
     // Neighbours are at different turns, so what one turn sees more of evens out between them.

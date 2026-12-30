@@ -255,7 +255,11 @@ fn light_at(position: vec3<f32>, normal: vec3<f32>, facing: f32, light: vec2<f32
 //#end
 //#if ultra rt
     var back = vec4<f32>(0.0);
+//#if super
     if bounce_light > 0.0 {
+//#else
+    if bounce_light > 0.0 && frame.dimension == 0 {
+//#end
         back = bounced(position, normal);
     }
     var near = back.a * min(bounce_light, 1.0);
